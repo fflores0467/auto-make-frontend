@@ -1,6 +1,7 @@
 import '../assets/css/border.css';
 import { Route, Routes, Navigate } from 'react-router-dom';
 import { Header } from './Header';
+import { RequireLogin } from './RequireLogin';
 import { Home } from '../Home/Home';
 import { Manage } from '../Manage/Manage';
 import { Schedule } from '../SetUp/Schedule';
@@ -14,11 +15,13 @@ const App = () => {
       <Routes>
         <Route path='/' element={<Navigate to="/home" />}></Route>
         <Route path='/home' element={<Home/>}></Route>
-        <Route path='/setup' element={<Navigate to="/setup/schedule" />}></Route>
-        <Route path='/setup/schedule' element={<Schedule/>}></Route>
-        <Route path='/setup/backroom' element={<BackRoom/>}></Route>
-        <Route path='/setup/automation' element={<Automation/>}></Route>
-        <Route path='/manage' element={<Manage/>}></Route>
+        <Route element={<RequireLogin/>}>
+          <Route path='/setup' element={<Navigate to="/setup/schedule" />}></Route>
+          <Route path='/setup/schedule' element={<Schedule/>}></Route>
+          <Route path='/setup/backroom' element={<BackRoom/>}></Route>
+          <Route path='/setup/automation' element={<Automation/>}></Route>
+          <Route path='/manage' element={<Manage/>}></Route>
+        </Route>
       </Routes>
     </div>
   )
