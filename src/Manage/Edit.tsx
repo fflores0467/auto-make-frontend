@@ -1,7 +1,8 @@
 import React, { Dispatch, SetStateAction, useState, useEffect, useMemo } from 'react';
 import { Job, time_units } from "../constants/types";
-import { getLocalTodayDate, parseJobArguments, parseAutomationParameters } from '../constants/utils'; // Import utility functions
+import { getDefaultArguments, getFieldValue, getLocalTodayDate, parseJobArguments, parseAutomationParameters } from '../constants/utils'; // Import utility functions
 import { useFetchAutomations } from "../hooks/apiHooks";
+import { ArgumentCheckbox } from "../components/ArgumentCheckbox";
 
 import Form from 'react-bootstrap/Form';
 import Row from 'react-bootstrap/Row';
@@ -37,7 +38,8 @@ export const Edit: React.FC<{ job: Job; onEdit: Dispatch<SetStateAction<Job | un
 
     // Handle form changes
     const handleChange = (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-        const { name, value } = event.target;
+        const { name } = event.target;
+        const value = getFieldValue(event.target);
 
         setEditedJob((prev) => {
             const updatedJob = { ...prev };
@@ -54,10 +56,7 @@ export const Edit: React.FC<{ job: Job; onEdit: Dispatch<SetStateAction<Job | un
                         : {};
 
                     // Reset arguments based on new parameters
-                    updatedJob.arguments = Object.keys(newParameters).reduce((acc, key) => {
-                        acc[key] = ''; // Reset all arguments to empty for new parameters
-                        return acc;
-                    }, {} as Record<string, string>);
+                    updatedJob.arguments = getDefaultArguments(newParameters);
                 }
 
                 updatedJob.automation_id = newAutomationId;
@@ -232,7 +231,9 @@ export const Edit: React.FC<{ job: Job; onEdit: Dispatch<SetStateAction<Job | un
             <Row className="gy-3 pb-3">
                 {Object.entries(automationParameters).map(([field, type]) => (
                     <Col key={field} xs={12} md="auto">
-                        <Form.Group>
+                        {type === 'checkbox' ? (
+                            <ArgumentCheckbox field={field} value={editedJob.arguments[field]} onChange={handleChange} />
+                        ) : <Form.Group>
                             <Form.Label style={{ textTransform: 'capitalize' }}>{field}</Form.Label>
                             <Form.Control
                                 placeholder={type === 'number' ? `Enter # of ${field}` : `Enter ${field}`}
@@ -257,7 +258,7 @@ export const Edit: React.FC<{ job: Job; onEdit: Dispatch<SetStateAction<Job | un
                             {errorFields[field] && (
                                 <Form.Text className="text-danger">{errorFields[field]}</Form.Text>
                             )}
-                        </Form.Group>
+                        </Form.Group>}
                     </Col>
                 ))}
             </Row>

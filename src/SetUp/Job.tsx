@@ -1,4 +1,4 @@
-import { findErrorFields, getLocalTodayDate, parseAutomationParameters } from '../constants/utils'; // Import the utility function
+import { findErrorFields, getDefaultArguments, getLocalTodayDate, parseAutomationParameters } from '../constants/utils'; // Import the utility function
 import { useFetchAutomations } from "../hooks/apiHooks"
 
 import { Header } from './Header';
@@ -49,17 +49,10 @@ export const Job = () => {
             if (automation) {
                 dispatch(setAutomation(automation)); // Set the newly found automation in the store
 
-                // Initialize automation parameters with empty strings into job.arguments
                 const automationParameters = parseAutomationParameters(automation.parameters);
                 // If job.arguments is empty, initialize it with default values from automation.parameters
                 if (Object.keys(job.arguments).length === 0) {
-                    // Use automation.parameters to generate initialArguments with default empty strings
-                    const initialArguments = Object.keys(automationParameters).reduce((acc, key) => {
-                        acc[key] = ""; // Initialize each parameter with an empty string
-                        return acc;
-                    }, {} as Record<string, string>);
-
-                    dispatch(setJob({ arguments: initialArguments })); // Set the initial arguments in the job store
+                    dispatch(setJob({ arguments: getDefaultArguments(automationParameters) }));
                 }
             }
             else {

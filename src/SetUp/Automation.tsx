@@ -1,6 +1,7 @@
-import { findErrorFields, getLocalTodayDate, parseAutomationParameters } from '../constants/utils'; // Import the utility function
+import { findErrorFields, getFieldValue, getLocalTodayDate, parseAutomationParameters } from '../constants/utils'; // Import the utility function
 import { Header } from "./Header";
 import { Footer } from './Footer';
+import { ArgumentCheckbox } from '../components/ArgumentCheckbox';
 
 import React, { useMemo, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -34,8 +35,8 @@ export const Automation = () => {
 
     // Dispatch automation state in redux to keep data globally
     const handleChange = (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-        const { name, value } = event.target;
-        dispatch(setJob({ arguments: { ...job.arguments, [name]: value } }));
+        const { name } = event.target;
+        dispatch(setJob({ arguments: { ...job.arguments, [name]: getFieldValue(event.target) } }));
     };
 
     // State to track error fields
@@ -77,7 +78,9 @@ export const Automation = () => {
                                 {Object.entries(automationParameters).map(([field, type]) => (
                                     <Row key={field} className="pb-3">
                                         <Col>
-                                            <Form.Group>
+                                            {type === 'checkbox' ? (
+                                                <ArgumentCheckbox field={field} value={job.arguments[field]} onChange={handleChange} />
+                                            ) : <Form.Group>
                                                 <Form.Label style={{ textTransform: 'capitalize' }}>{field}</Form.Label>
                                                 <Form.Control
                                                     placeholder={type === 'number' ? `Enter # of ${field}` : `Enter ${field}`}
@@ -99,7 +102,7 @@ export const Automation = () => {
                                                 {errorFields[field] && (
                                                     <Form.Text className="text-danger">{errorFields[field]}</Form.Text>
                                                 )}
-                                            </Form.Group>
+                                            </Form.Group>}
                                         </Col>
                                     </Row>
                                 ))}
