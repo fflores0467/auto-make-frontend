@@ -51,6 +51,7 @@ const SignIn = () => {
             <p className="text-muted">Use the Google account you were invited with.</p>
             <div ref={button} style={{ minHeight: 44, colorScheme: 'light' }} />
             {checking && <p className="mt-3" role="status">Signing in...</p>}
+            <p className="mt-4 small"><a href={`${process.env.PUBLIC_URL}/privacy.html`}>Privacy policy</a></p>
         </Container>
     );
 };
