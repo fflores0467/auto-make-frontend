@@ -24,8 +24,8 @@ export const Header = () => {
             <LinkContainer to="/manage">
               <Nav.Link >Manage</Nav.Link>
             </LinkContainer>
-            <LinkContainer to="/notification">
-              <Nav.Link >Notification</Nav.Link>
+            <LinkContainer to="/alerts">
+              <Nav.Link >Alerts</Nav.Link>
             </LinkContainer>
           </Nav>
           {/* Add User Info to the Right */}

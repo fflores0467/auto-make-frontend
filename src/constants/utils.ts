@@ -124,3 +124,13 @@ export const parseAutomationParameters = (parameters: string | undefined): Recor
         return {}; // Return empty object on error.
     }
 }
+
+// The things an automation can send alerts about, e.g. hotel names. Empty if it doesn't support alerts
+export const parseAlertOptions = (criteria: string | null | undefined): string[] => {
+    try {
+        return criteria ? JSON.parse(criteria).field?.options ?? [] : [];
+    } catch (err) {
+        console.error("Failed to parse alert options:", err);
+        return [];
+    }
+};
