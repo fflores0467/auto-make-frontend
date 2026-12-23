@@ -1,20 +1,27 @@
 import { FormEvent, useEffect, useState } from 'react';
 import axios from 'axios';
+import { useDispatch } from 'react-redux';
 import { Outlet } from 'react-router-dom';
 import Alert from 'react-bootstrap/Alert';
 import Button from 'react-bootstrap/Button';
 import Container from 'react-bootstrap/Container';
 import Form from 'react-bootstrap/Form';
 import { getApiKey, login, onLogout } from '../auth';
+import { loggedInUser, loggedOutUser, setUserState } from '../features/login/userSlice';
+import type { AppDispatch } from '../store';
 
 // Shows the wrapped routes once an API key has been accepted, and a login form until then
 export const RequireLogin = () => {
+    const dispatch = useDispatch<AppDispatch>();
     const [loggedIn, setLoggedIn] = useState(() => getApiKey() !== null);
     const [key, setKey] = useState('');
     const [error, setError] = useState('');
     const [checking, setChecking] = useState(false);
 
-    useEffect(() => onLogout(() => setLoggedIn(false)), []);
+    useEffect(() => onLogout(() => {
+        setLoggedIn(false);
+        dispatch(setUserState(loggedOutUser));
+    }), [dispatch]);
 
     if (loggedIn) return <Outlet />;
 
@@ -25,6 +32,7 @@ export const RequireLogin = () => {
         try {
             await login(key.trim());
             setKey('');
+            dispatch(setUserState(loggedInUser));
             setLoggedIn(true);
         } catch (err) {
             const rejected = axios.isAxiosError(err) && err.response?.status === 401;

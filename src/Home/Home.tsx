@@ -6,9 +6,11 @@ import Row from 'react-bootstrap/Row';
 import Col from 'react-bootstrap/Col';
 import '../assets/css/home.css';
 
+
 const words = ['Welcome...', 'AutoMake'];
 
 export const Home = () => {
+
     const [intro, setIntro] = useState('');
     const [fade, setFade] = useState(true);
 

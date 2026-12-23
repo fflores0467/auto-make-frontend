@@ -2,35 +2,54 @@ import Container from 'react-bootstrap/Container';
 import Nav from 'react-bootstrap/Nav';
 import Navbar from 'react-bootstrap/Navbar';
 import { LinkContainer } from 'react-router-bootstrap';
-import { useLocation } from 'react-router-dom';
 
 export const Header = () => {
-  const currentPage = useLocation().pathname;
-
   return (
-    <Navbar expand="lg">
+    <Navbar>
       <Container fluid>
-        <Navbar.Toggle aria-controls="basic-navbar-nav" />
-        <Navbar.Collapse id="basic-navbar-nav">
-          <Nav className="me-auto">
-            <LinkContainer to="/setup/schedule">
-              <Nav.Link className={currentPage === '/setup/schedule' ? 'nav-link active' : 'nav-link'}>
-                Build Scheduler
+        {/* Wrapper div to control alignment */}
+        <div className="d-flex justify-content-center justify-content-md-start w-100">
+          <Nav>
+            {/* Build Scheduler */}
+            <LinkContainer to="/setup/schedule" style={{ pointerEvents: 'none' }}>
+              <Nav.Link>
+                <span className="d-none d-md-inline">Build Scheduler</span> {/* Full text on md and up */}
+                <span className="d-inline d-md-none">Build</span> {/* Short text on small screens */}
               </Nav.Link>
             </LinkContainer>
+
+            {/* Separator */}
             <LinkContainer to="/setup/backroom">
-              <Nav.Link className={currentPage === '/setup/backroom' ? 'nav-link active' : 'nav-link'}>
-                |
+              <Nav.Link style={{ opacity: 0.5 }}>
+                {">>"}
               </Nav.Link>
             </LinkContainer>
-            <LinkContainer to="/setup/automation">
-              <Nav.Link className={currentPage === '/setup/automation' ? 'nav-link active' : 'nav-link'}>
-                Configure Automation Settings
+
+            {/* Configure Automation Settings */}
+            <LinkContainer to="/setup/automation" style={{ pointerEvents: 'none' }}>
+              <Nav.Link>
+                <span className="d-none d-md-inline">Configure Automation Settings</span> {/* Full text on md and up */}
+                <span className="d-inline d-md-none">Configure</span> {/* Short text on small screens */}
+              </Nav.Link>
+            </LinkContainer>
+
+            {/* Separator */}
+            <LinkContainer to="/setup/backroom">
+              <Nav.Link style={{ opacity: 0.5 }}>
+                {">>"}
+              </Nav.Link>
+            </LinkContainer>
+
+            {/* Review Automation Schedule */}
+            <LinkContainer to="/setup/review" style={{ pointerEvents: 'none' }}>
+              <Nav.Link>
+                <span className="d-none d-md-inline">Review Automation Schedule</span> {/* Full text on md and up */}
+                <span className="d-inline d-md-none">Review</span> {/* Short text on small screens */}
               </Nav.Link>
             </LinkContainer>
           </Nav>
-        </Navbar.Collapse>
+        </div>
       </Container>
     </Navbar>
-  )
-}
+  );
+};
