@@ -1,195 +1,267 @@
-import React, { useEffect, useState } from 'react';
-import axios from 'axios';
-import Card from 'react-bootstrap/Card';
+import React, { Dispatch, SetStateAction, useState, useEffect, useMemo } from 'react';
+import { Job, time_units } from "../constants/types";
+import { getLocalTodayDate, parseJobArguments, parseAutomationParameters } from '../constants/utils'; // Import utility functions
+import { useFetchAutomations } from "../hooks/apiHooks";
+
 import Form from 'react-bootstrap/Form';
 import Row from 'react-bootstrap/Row';
 import Col from 'react-bootstrap/Col';
 
-type Job = {
-    name: string;
-    start_date: string;
-    end_date: string;
-    interval: number;
-    time_unit: string;
-    specific_time: string;
-    automation_id: number;
-    isContinuous: number;
-    arguments: string;
-    automation: { name: string, parameters: string };
-};
+export const Edit: React.FC<{ job: Job; onEdit: Dispatch<SetStateAction<Job | undefined>>; errorFields: Record<string, string> }> = ({ job, onEdit, errorFields }) => {
+    // Parse job arguments only once when the job prop changes since this come in as strings from the db
+    const initialArguments = useMemo(() => parseJobArguments(job.arguments), [job.arguments]);
 
-const baseUrl = process.env.REACT_APP_API_BASE_URL;
+    const { data: automations, loading, error } = useFetchAutomations();
 
-export const Edit: React.FC<{
-    job: Job;
-    handleJobUpdate: (jobName: string, updatedFields: Partial<Job>) => void;
-}> = ({ job, handleJobUpdate }) => {
+    // Local editable state for the job, parent job will be edited on form change via the useEffect
+    const [editedJob, setEditedJob] = useState<Job>({
+        ...job,
+        arguments: initialArguments,
+    });
 
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
-    const [automations, setAutomations] = useState<{ automation_id: number; name: string; parameters: string }[]>([]);
-  
-    // Fetch all automations (field name/field type) once when component mounts
-    useEffect(() => {
-        const fetchAutomations = async () => {
-            try {
-                const response = await axios.get(`${baseUrl}/read-automation`);
-                setAutomations(response.data.data);
-                setError('');
-            } catch (err) {
-                console.error('Error fetching automations:', err);
-                setError('Failed to load automations.');
-            } finally {
-                setLoading(false)
-            }
-        };
-        fetchAutomations();
-    }, []);
-
-    // Function to handle job field updates, including automation_id
-    const handleFieldChange = async (name: keyof Job, value: string | number) => {
-        if (name === 'automation_id') {
-            const selectedAutomation = automations.find((automation) => automation.automation_id === value);
-
-            if (selectedAutomation) {
-                const parsedArguments = JSON.stringify(
-                    Object.entries(JSON.parse(selectedAutomation.parameters)).reduce((acc, [key]) => {
-                        acc[key] = ""; // Set each parameter value to an empty string
-                        return acc;
-                    }, {} as Record<string, string>)
-                )
-                handleJobUpdate(job.name, {
-                    [name]: typeof value === 'string' ? parseInt(value, 10) : value,
-                    arguments: parsedArguments,
-                    automation: { name: selectedAutomation.name, parameters: selectedAutomation.parameters },
-                });
-            }
-        } else {
-            handleJobUpdate(job.name, { [name]: value });
+    // Memoized selected automation based on the `automation_id` of the edited job.
+    const automation = useMemo(() => {
+        if (!automations || editedJob.automation_id === undefined) {
+            return { parameters: '{}' }; // Fallback to an object with an empty parameters property.
         }
-    };
+        return automations.find((automation) => automation.id === editedJob.automation_id) || { parameters: '{}' };
+    }, [automations, editedJob.automation_id]);
 
-    const handleArgumentChange = (key: string, value: string) => {
-        const updatedArguments = { ...JSON.parse(job.arguments), [key]: value };
-        handleJobUpdate(job.name, { arguments: JSON.stringify(updatedArguments) });
-    };
+    // Parse parameters of the selected automation to be used when showing parameter placeholders
+    const automationParameters = useMemo(() => parseAutomationParameters(automation.parameters), [automation.parameters]);
 
-    type TimeUnit = {
-        unit: string,
-        time_str: string
-    }
-    const time_units: TimeUnit[] = [{unit: "minutes", time_str: ":SS"}, {unit: "hours", time_str: "MM:SS || :MM"}, {unit: "days", time_str: "HH:MM:SS || HH:MM"}];
+    // Notify parent component of changes when `editedJob` updates
+    useEffect(() => {
+        onEdit(editedJob);
+    }, [editedJob, onEdit]); // local job edits will trigger onEdit
+
+    // Handle form changes
+    const handleChange = (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+        const { name, value } = event.target;
+
+        setEditedJob((prev) => {
+            const updatedJob = { ...prev };
+
+            // If automation drowndown changes, then new automation parameters must be populated in the Job data due to the change
+            if (name === "automation_id") {
+                const newAutomationId = parseInt(value, 10);
+
+                // Check if automation_id has changed
+                if (newAutomationId !== prev.automation_id) {
+                    const newAutomation = automations?.find((automation) => automation.id === newAutomationId);
+                    const newParameters = newAutomation
+                        ? parseAutomationParameters(newAutomation.parameters)
+                        : {};
+
+                    // Reset arguments based on new parameters
+                    updatedJob.arguments = Object.keys(newParameters).reduce((acc, key) => {
+                        acc[key] = ''; // Reset all arguments to empty for new parameters
+                        return acc;
+                    }, {} as Record<string, string>);
+                }
+
+                updatedJob.automation_id = newAutomationId;
+            } else if (Object.keys(automationParameters).includes(name)) {
+                // Update arguments if the field exists in parsed parameters
+                updatedJob.arguments = { ...prev.arguments, [name]: value };
+            } else {
+                // Update other fields in the job
+                (updatedJob as any)[name as keyof Job] =
+                    name === "interval" || name === "continuous"
+                        ? parseInt(value, 10)
+                        : value;
+            }
+
+            return updatedJob;
+        });
+    };
 
     return (
-        <Card.Text as="div">
-            <Form>
-                <Row>
-                    <Col md={2}>
-                        <Form.Group>
-                            <Form.Label><strong>Automation:</strong></Form.Label>
-                            <Form.Select
-                                name="automation_id"
-                                value={job.automation_id}
-                                onChange={(e) => handleFieldChange("automation_id", parseInt(e.target.value))}
-                            >
-                                {automations.map((automation) => (
-                                    <option key={automation.automation_id} value={automation.automation_id}>
-                                        {loading ? 'Loading...' : automation.name}
-                                    </option>
-                                ))}
-                            </Form.Select>
-                            {error && <p className="text-danger">{error}</p>}
+        <Form>
+            {/* Schedule Details */}
+            <Row className="gy-3 gx-3 pb-3">
+                {/* Start Date */}
+                <Col md="auto" xs={12}>
+                    <Form.Group>
+                        <Form.Label>Start Date</Form.Label>
+                        <Form.Control
+                            type="date"
+                            onChange={handleChange}
+                            name="start_date"
+                            isInvalid={!!errorFields.start_date}
+                            value={editedJob.start_date}
+                            min={getLocalTodayDate()}
+                            onKeyDown={(e) => e.preventDefault()} // Prevent typing in the date input
+                        />
+                        {errorFields.start_date && (
+                            <Form.Text className="text-danger">{errorFields.start_date}</Form.Text>
+                        )}
+                    </Form.Group>
+                </Col>
 
-                        </Form.Group>
-                    </Col>
-                    <Col md={2}>
+                {/* End Date */}
+                <Col md="auto" xs={12}>
+                    <Form.Group>
+                        <Form.Label>End Date</Form.Label>
+                        <Form.Control
+                            type="date"
+                            onChange={handleChange}
+                            name='end_date'
+                            isInvalid={!!errorFields.end_date}
+                            value={editedJob.end_date}
+                            min={getLocalTodayDate()}
+                            onKeyDown={(e) => e.preventDefault()} // Prevent typing in the date input
+                        />
+                        {errorFields.end_date && (
+                            <Form.Text className="text-danger">{errorFields.end_date}</Form.Text>
+                        )}
+                    </Form.Group>
+                </Col>
+
+                {/* Interval */}
+                <Col md="auto" xs={12}>
+                    <Form.Group>
+                        <Form.Label>Every:</Form.Label>
+                        <Form.Control
+                            type="number"
+                            onChange={handleChange}
+                            name='interval'
+                            isInvalid={!!errorFields.interval}
+                            value={editedJob.interval || ''}
+                            min={1}
+                            onKeyDown={(e) => {
+                                if (e.key === 'e' || e.key === 'E' || e.key === '.' || e.key === '-') {
+                                    e.preventDefault();
+                                }
+                            }}
+                        />
+                        {errorFields.interval && (
+                            <Form.Text className="text-danger">{errorFields.interval}</Form.Text>
+                        )}
+                    </Form.Group>
+                </Col>
+
+                {/* Time Unit */}
+                <Col md="auto" xs={12}>
+                    <Form.Group>
+                        <Form.Label>Time Unit:</Form.Label>
+                        <Form.Select
+                            style={{ textTransform: 'capitalize' }}
+                            aria-label="Default select example"
+                            name='time_unit'
+                            isInvalid={!!errorFields.time_unit}
+                            value={editedJob.time_unit}
+                            onChange={handleChange}
+                        >
+                            {time_units.map((x) => (
+                                <option key={x.unit} value={x.unit}>{x.unit}</option>
+                            ))}
+                        </Form.Select>
+                        {errorFields.time_unit && (
+                            <Form.Text className="text-danger">{errorFields.time_unit}</Form.Text>
+                        )}
+                    </Form.Group>
+                </Col>
+
+                {/* At (Specific Time) */}
+                <Col md="auto" xs={12}>
+                    <Form.Group>
+                        <Form.Label>At</Form.Label>
+                        <Form.Control
+                            placeholder={
+                                time_units.find((time) => time.unit === job.time_unit)?.time_str || 'Enter time'
+                            }
+                            onChange={handleChange}
+                            name='specific_time'
+                            isInvalid={!!errorFields.specific_time}
+                            value={editedJob.specific_time}
+                        />
+                        {errorFields.specific_time && (
+                            <Form.Text className="text-danger">{errorFields.specific_time}</Form.Text>
+                        )}
+                    </Form.Group>
+                </Col>
+
+                {/* Automation */}
+                <Col md="auto" xs={12}>
+                    <Form.Group>
+                        <Form.Label>Do</Form.Label>
+                        <Form.Select
+                            aria-label="Default select example"
+                            onChange={handleChange}
+                            name='automation_id'
+                            isInvalid={!!errorFields.automation_id}
+                            value={editedJob.automation_id}
+                            disabled={loading || automations.length === 0} // Disable until automations load
+                        >
+                            <option value={-1}>{loading ? 'Loading Automations...' : 'Select Automation...'}</option>
+                            {automations.map((automation) => (
+                                <option key={automation.id} value={automation.id}>
+                                    {automation.name}
+                                </option>
+                            ))}
+                        </Form.Select>
+                        {error && <p className="text-danger">{error}</p>}
+                        {errorFields.automation_id && (
+                            <Form.Text className="text-danger">{errorFields.automation_id}</Form.Text>
+                        )}
+                    </Form.Group>
+                </Col>
+
+                {/* Continuous */}
+                <Col md="auto" xs={12}>
+                    <Form.Group>
+                        <Form.Label>Until:</Form.Label>
+                        <Form.Select
+                            aria-label="Default select example"
+                            onChange={handleChange}
+                            name='continuous'
+                            isInvalid={!!errorFields.continuous}
+                            value={editedJob.continuous}
+                        >
+                            <option value={0}>Criteria Met</option>
+                            <option value={1}>End Date Reached</option>
+                        </Form.Select>
+                        {errorFields.continuous && (
+                            <Form.Text className="text-danger">{errorFields.continuous}</Form.Text>
+                        )}
+                    </Form.Group>
+                </Col>
+            </Row>
+
+            <Row className="gy-3 pb-3">
+                {Object.entries(automationParameters).map(([field, type]) => (
+                    <Col key={field} xs={12} md="auto">
                         <Form.Group>
-                            <Form.Label><strong>From:</strong></Form.Label>
+                            <Form.Label style={{ textTransform: 'capitalize' }}>{field}</Form.Label>
                             <Form.Control
-                                type="date"
-                                name="start_date"
-                                value={job.start_date}
-                                onChange={(e) => handleFieldChange("start_date", e.target.value)}
+                                placeholder={type === 'number' ? `Enter # of ${field}` : `Enter ${field}`}
+                                name={field}
+                                isInvalid={!!errorFields[field]} // Corrected validation check
+                                onChange={handleChange}
+                                type={type as "text" | "number" | "date"}
+                                value={editedJob.arguments[field] || ''}
+                                // Apply min={0} for 'number' and min={today's date} for 'date' in the correct format
+                                {...(type === 'number' ? { min: 0 } : {})}
+                                {...(type === 'date' ? { min: getLocalTodayDate(), onKeyDown: (e) => e.preventDefault() } : {})}
+                                onKeyDown={(e) => {
+                                    // Prevent invalid characters only for 'number' type
+                                    if (
+                                        type === 'number' &&
+                                        (e.key === 'e' || e.key === 'E' || e.key === '.' || e.key === '-')
+                                    ) {
+                                        e.preventDefault();
+                                    }
+                                }}
                             />
+                            {errorFields[field] && (
+                                <Form.Text className="text-danger">{errorFields[field]}</Form.Text>
+                            )}
                         </Form.Group>
                     </Col>
-                    <Col md={2}>
-                        <Form.Group>
-                            <Form.Label><strong>To:</strong></Form.Label>
-                            <Form.Control
-                                type="date"
-                                name="end_date"
-                                value={job.end_date}
-                                onChange={(e) => handleFieldChange("end_date", e.target.value)}
-                            />
-                        </Form.Group>
-                    </Col>
-                    <Col md={1}>
-                        <Form.Group>
-                            <Form.Label><strong>Interval:</strong></Form.Label>
-                            <Form.Control
-                                type="number"
-                                name="interval"
-                                value={job.interval}
-                                onChange={(e) => handleFieldChange("interval", parseInt(e.target.value))}
-                            />
-                        </Form.Group>
-                    </Col>
-                    <Col md={2}>
-                        <Form.Group>
-                            <Form.Label><strong>Time Unit:</strong></Form.Label>
-                            <Form.Select
-                                style={{textTransform: 'capitalize'}} 
-                                aria-label="Default select example" 
-                                name='time_unit'
-                                value={job.time_unit}
-                                onChange={(e) => handleFieldChange("time_unit", e.target.value)}
-                                >
-                                {time_units.map((x) => (
-                                    <option key={x.unit} value={x.unit}>{x.unit}</option> 
-                                ))}
-                            </Form.Select>
-                        </Form.Group>
-                    </Col>
-                    <Col md={2}>
-                        <Form.Group>
-                            <Form.Label><strong>Specific Time:</strong></Form.Label>
-                            <Form.Control
-                                name="specific_time"
-                                value={job.specific_time}
-                                onChange={(e) => handleFieldChange("specific_time", e.target.value)}
-                            />
-                        </Form.Group>
-                    </Col>
-                    <Col md={1}>
-                        <Form.Group>
-                            <Form.Label><strong>Continuous:</strong></Form.Label>
-                            <Form.Check
-                                type="switch"
-                                name="isContinuous"
-                                checked={!!job.isContinuous}
-                                onChange={(e) => handleFieldChange("isContinuous", e.target.checked ? 1 : 0)}
-                            />
-                        </Form.Group>
-                    </Col>
-                </Row>
-                <br />
-                <Row>
-                    {Object.entries(JSON.parse(job.automation.parameters)).map(([field, type], index) => (
-                        <Col key={index} md={2}>
-                            <Form.Group>
-                                <Form.Label><strong>{field}:</strong></Form.Label>
-                                <Form.Control
-                                    type={type as string}
-                                    placeholder={type === 'number' ? `Enter # of ${field}` : `Enter ${field}`}
-                                    value={JSON.parse(job.arguments)[field] || ''}
-                                    onChange={(e) => handleArgumentChange(field, e.target.value)}
-                                />
-                            </Form.Group>
-                        </Col>
-                    ))}
-                </Row>
-            </Form>
-        </Card.Text>
+                ))}
+            </Row>
+
+        </Form>
     );
 };
