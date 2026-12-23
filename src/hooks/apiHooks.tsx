@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { Job, Automation } from "../constants/types";
+import { Job, Automation, AlertCriteria } from "../constants/types";
 import axios from "axios";
 const baseUrl = process.env.REACT_APP_API_BASE_URL;
 
@@ -146,6 +146,42 @@ export const useJobSubmission = () => {
     };
 
     return { submitJob, loading, error };
+};
+
+// Hook to read and save a job's price alert
+export const useAlert = (jobId: number) => {
+    const [criteria, setCriteria] = useState<AlertCriteria | null>(null); // null until loaded
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState("");
+
+    const describe = (err: unknown) =>
+        (axios.isAxiosError(err) && err.response?.data?.message) || "Could not reach the API. Please try again later.";
+
+    useEffect(() => {
+        let current = true;
+        axios.get(`${baseUrl}/criteria`, { params: { id: jobId } })
+            .then(({ data }) => current && setCriteria(data.data ? JSON.parse(data.data.criteria) : {}))
+            .catch((err) => current && setError(describe(err)));
+        return () => { current = false; };
+    }, [jobId]);
+
+    // Saving an empty alert turns it off
+    const save = async (next: AlertCriteria): Promise<boolean> => {
+        setSaving(true);
+        setError("");
+        try {
+            await axios.put(`${baseUrl}/criteria`, { criteria: next }, { params: { id: jobId } });
+            setCriteria(next);
+            return true;
+        } catch (err) {
+            setError(describe(err));
+            return false;
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return { criteria, saving, error, save };
 };
 
 // Specific hooks for automation and job fetching

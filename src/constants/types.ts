@@ -21,13 +21,8 @@ export type Job = {
     arguments: Record<string, string>
 }
 
-// type Criteria = {
-//     field: {
-//         name: string;
-//         type: string;
-//         options: string[];
-//     };
-// };
+// Highest price to be alerted at, by hotel name
+export type AlertCriteria = Record<string, number>;
 
 type TimeUnit = {
     unit: string,

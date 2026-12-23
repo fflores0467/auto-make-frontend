@@ -30,12 +30,15 @@ export const Confirmation = () => {
                 <Card.Body className="text-center mb-4">
                     <h4>Your Automation Schedule Has Been Submitted!</h4>
                     <p className="mt-3">What would you like to do next?</p>
-                    <div className="d-flex justify-content-center gap-3">
+                    <div className="d-flex flex-wrap justify-content-center gap-3">
                         <Link to="/setup/schedule" aria-label="Go Back to Start">
                             <Button variant="secondary">Go Back to Start</Button>
                         </Link>
                         <Link to="/manage" aria-label="Go to Manage Page">
-                            <Button variant="primary">Go to Manage Page</Button>
+                            <Button variant="secondary">Go to Manage Page</Button>
+                        </Link>
+                        <Link to="/alerts" aria-label="Set a Price Alert">
+                            <Button variant="primary">Set a Price Alert</Button>
                         </Link>
                     </div>
                 </Card.Body>

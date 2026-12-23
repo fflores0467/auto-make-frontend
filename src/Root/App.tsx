@@ -9,7 +9,7 @@ import { Automation } from '../SetUp/Automation';
 import { Review } from '../SetUp/Review';
 import { Confirmation } from '../SetUp/Confirmation';
 import { BackRoom } from '../SetUp/BackRoom';
-import { Notification } from '../Notification/Notification';
+import { Alerts } from '../Alerts/Alerts';
 
 const App = () => {
   return (
@@ -26,7 +26,8 @@ const App = () => {
           <Route path='/setup/review' element={<Review />}></Route>
           <Route path='/setup/confirmation' element={<Confirmation />}></Route>
           <Route path='/manage' element={<Manage />}></Route>
-          <Route path='/notification' element={<Notification />}></Route>
+          <Route path='/alerts' element={<Alerts />}></Route>
+          <Route path='/notification' element={<Navigate to="/alerts" />}></Route>
         </Route>
       </Routes>
     </div>
