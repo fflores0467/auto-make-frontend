@@ -1,16 +1,28 @@
 import axios from 'axios';
+import { User } from './constants/types';
 
 const baseUrl = process.env.REACT_APP_API_BASE_URL;
-const STORAGE_KEY = 'auto-make-api-key';
+const STORAGE_KEY = 'auto-make-session';
 const LOGOUT_EVENT = 'auto-make-logout';
 
-// The site is public, so the key is typed in by the user and never built into the bundle.
-// sessionStorage forgets it when the tab closes.
-export const getApiKey = () => sessionStorage.getItem(STORAGE_KEY);
+sessionStorage.removeItem('auto-make-api-key'); // Left over from before Google sign-in
 
-export const logout = () => {
-    sessionStorage.removeItem(STORAGE_KEY);
+// A random token from our API that ends after 30 days, at logout, or when the person is removed
+export const getSession = () => localStorage.getItem(STORAGE_KEY);
+
+const forgetSession = () => {
+    localStorage.removeItem(STORAGE_KEY);
     window.dispatchEvent(new Event(LOGOUT_EVENT));
+};
+
+export const logout = async () => {
+    try {
+        await axios.post(`${baseUrl}/auth/logout`);
+    } catch (err) {
+        console.error('Could not cancel the session on the server:', err);
+    }
+    window.google?.accounts.id.disableAutoSelect();
+    forgetSession();
 };
 
 export const onLogout = (listener: () => void) => {
@@ -18,24 +30,62 @@ export const onLogout = (listener: () => void) => {
     return () => window.removeEventListener(LOGOUT_EVENT, listener);
 };
 
-// Checks the key against the API and keeps it only if it is accepted
-export const login = async (key: string) => {
-    await axios.get(`${baseUrl}/read-automation`, { headers: { Authorization: `Bearer ${key}` } });
-    sessionStorage.setItem(STORAGE_KEY, key);
+// Trades Google's proof of who you are for a session
+export const login = async (credential: string): Promise<User> => {
+    const { data } = await axios.post(`${baseUrl}/auth/google`, { credential });
+    localStorage.setItem(STORAGE_KEY, data.data.token);
+    return data.data.user;
+};
+
+export const fetchMe = async (): Promise<User> => (await axios.get(`${baseUrl}/me`)).data.data;
+
+// The message our API gave for a failed request, if it gave one
+export const describeError = (err: unknown): string =>
+    (axios.isAxiosError(err) && err.response?.data?.message) || 'Could not reach the API. Please try again later.';
+
+let googleScript: Promise<void> | null = null;
+
+const loadGoogleScript = () => {
+    googleScript ??= new Promise<void>((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://accounts.google.com/gsi/client';
+        script.onload = () => resolve();
+        script.onerror = () => {
+            googleScript = null; // Allow another try
+            script.remove();
+            reject(new Error("Could not load Google sign-in. Check your connection or ad blocker, then reload the page."));
+        };
+        document.head.appendChild(script);
+    });
+    return googleScript;
+};
+
+// Draws Google's button inside parent. onCredential runs after someone picks an account
+export const showGoogleButton = async (parent: HTMLElement, onCredential: (credential: string) => void) => {
+    const { data } = await axios.get(`${baseUrl}/auth/config`);
+    if (!data.data.google_client_id) {
+        throw new Error("Google sign-in isn't set up yet.");
+    }
+    await loadGoogleScript();
+    window.google!.accounts.id.initialize({
+        client_id: data.data.google_client_id,
+        callback: (response) => onCredential(response.credential),
+    });
+    window.google!.accounts.id.renderButton(parent, { theme: 'filled_black', size: 'large', text: 'signin_with' });
 };
 
 axios.interceptors.request.use((config) => {
-    const key = getApiKey();
-    // Only ever send the key to our own API
-    if (key && config.url?.startsWith(`${baseUrl}/`) && !config.headers.has('Authorization')) {
-        config.headers.set('Authorization', `Bearer ${key}`);
+    const token = getSession();
+    // Only ever send the token to our own API
+    if (token && config.url?.startsWith(`${baseUrl}/`) && !config.headers.has('Authorization')) {
+        config.headers.set('Authorization', `Bearer ${token}`);
     }
     return config;
 });
 
 axios.interceptors.response.use(undefined, (error) => {
-    if (axios.isAxiosError(error) && error.response?.status === 401) {
-        logout();
+    if (axios.isAxiosError(error) && error.response?.status === 401 && getSession()) {
+        forgetSession();
     }
     return Promise.reject(error);
 });

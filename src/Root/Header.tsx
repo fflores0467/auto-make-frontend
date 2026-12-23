@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
 import type { RootState } from '../store';
+import { logout } from '../auth';
 
 import Container from 'react-bootstrap/Container';
 import Nav from 'react-bootstrap/Nav';
@@ -27,12 +28,27 @@ export const Header = () => {
             <LinkContainer to="/alerts">
               <Nav.Link >Alerts</Nav.Link>
             </LinkContainer>
+            {user.id > 0 && (
+              <LinkContainer to="/settings">
+                <Nav.Link>Settings</Nav.Link>
+              </LinkContainer>
+            )}
+            {user.is_admin && (
+              <LinkContainer to="/users">
+                <Nav.Link>Users</Nav.Link>
+              </LinkContainer>
+            )}
           </Nav>
           {/* Add User Info to the Right */}
           <Nav className="ms-auto">
-            <Nav.Item >
-              {user.id > 0 ? 'Logged in' : 'Not logged in'}
-            </Nav.Item>
+            {user.id > 0 ? (
+              <>
+                <Navbar.Text className="me-2">{user.username}</Navbar.Text>
+                <Nav.Link as="button" className="btn btn-link text-start" onClick={logout}>Log out</Nav.Link>
+              </>
+            ) : (
+              <Navbar.Text>Not logged in</Navbar.Text>
+            )}
           </Nav>
         </Navbar.Collapse>
       </Container>

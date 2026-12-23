@@ -1,25 +1,16 @@
-// src/features/setup/jobSlice.ts
+// src/features/login/userSlice.ts
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { getApiKey } from '../../auth';
+import { User } from '../../constants/types';
 
-// Structure for User state
-type UserState = {
-    id: number;
-    username: string;
-    devices: string[];
-};
-
-// The API has one shared key and no user accounts, so whoever holds the key acts as user 1
-export const loggedInUser: UserState = { id: 1, username: 'N/A', devices: [] };
-export const loggedOutUser: UserState = { id: -1, username: 'N/A', devices: [] };
+// An id below 0 means nobody is signed in, or we don't know who yet
+export const loggedOutUser: User = { id: -1, username: '', email: null, is_admin: false, pushover: null, device: null };
 
 // Create the slice
 const userSlice = createSlice({
     name: 'user',
-    initialState: getApiKey() ? loggedInUser : loggedOutUser,
+    initialState: loggedOutUser,
     reducers: {
-        // Reducer to update a specific field in the user state
-        setUserState: (state, action: PayloadAction<UserState>) => {
+        setUserState: (state, action: PayloadAction<User>) => {
             return action.payload;
         },
     },

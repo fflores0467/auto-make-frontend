@@ -21,6 +21,26 @@ export type Job = {
     arguments: Record<string, string>
 }
 
+// The signed-in person. pushover is null until they save a user key, and device is null for all devices
+export type User = {
+    id: number;
+    username: string;
+    email: string | null;
+    is_admin: boolean;
+    pushover: { ending: string } | null;
+    device: string | null;
+};
+
+// A row on the admin's Users page
+export type Person = {
+    id: number;
+    username: string;
+    email: string | null;
+    is_admin: number;
+    signed_in: number;
+    schedules: number;
+};
+
 // Highest price to be alerted at, by hotel name
 export type AlertCriteria = Record<string, number>;
 

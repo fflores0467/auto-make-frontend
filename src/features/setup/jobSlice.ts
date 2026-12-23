@@ -14,7 +14,7 @@ const jobSlice = createSlice({
     name: '',
     start_date,
     end_date,
-    interval: 5,
+    interval: 30,
     time_unit: 'minutes',
     specific_time: '',
     automation_id: -1,
@@ -31,7 +31,7 @@ const jobSlice = createSlice({
       state.name = '';
       state.start_date = start_date;
       state.end_date = end_date;
-      state.interval = 5;
+      state.interval = 30;
       state.time_unit = 'minutes';
       state.specific_time = '';
       state.automation_id = -1;
