@@ -10,7 +10,7 @@ import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import Tune from '@mui/icons-material/Tune';
 import { Job } from '../constants/types';
-import { describeEnd, describeFrequency, formatDate, formatLabel, formatValue, getLocalTodayDate, parseJobArguments } from '../constants/utils';
+import { describeArguments, describeEnd, describeFrequency, formatDate, getLocalTodayDate, parseJobArguments } from '../constants/utils';
 import { Details } from '../components/Details';
 import { ScheduleBox } from '../components/ScheduleBox';
 import { scheduleAnchor } from '../hooks/useLinked';
@@ -34,7 +34,7 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({ job, automationName,
                 </Stack>
                 <Typography variant="body2" color="text.secondary">{automationName}</Typography>
                 <Typography variant="body2" sx={{ mt: 1.5, mb: 2 }}>{describeFrequency(job)}. {describeEnd(job)}.</Typography>
-                <Details items={Object.entries(parseJobArguments(job.arguments)).map(([key, value]) => [formatLabel(key), formatValue(value)])} />
+                <Details items={describeArguments(parseJobArguments(job.arguments))} />
             </CardContent>
             <CardActions sx={{ px: 1.5, pb: 1.5 }}>
                 <Button size="small" startIcon={<EditOutlined />} onClick={onEdit}>Edit</Button>
