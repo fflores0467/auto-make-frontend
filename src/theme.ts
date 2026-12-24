@@ -17,6 +17,8 @@ export const theme = createTheme({
     components: {
         MuiButton: { defaultProps: { disableElevation: true } },
         MuiCard: { defaultProps: { variant: 'outlined' } },
+        // Dark mode lightens pop-ups so they stand out. One that fills a phone's screen should match the other pages
+        MuiDialog: { styleOverrides: { paperFullScreen: { backgroundImage: 'none' } } },
         MuiTextField: { defaultProps: { fullWidth: true } },
     },
 });
