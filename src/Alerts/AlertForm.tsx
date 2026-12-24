@@ -45,6 +45,7 @@ const makeDraft = (alert: AlertSettings, limits: boolean): Draft => {
 export const AlertForm: React.FC<{ job: Job; automation?: Automation }> = ({ job, automation }) => {
     const { alert, saving, error, save } = useAlert(job.id);
     const [draft, setDraft] = useState<Draft | null>(null);
+    const [changed, setChanged] = useState(false); // Since it was last saved
     const [message, setMessage] = useState('');
     const available = parseAlertFields(automation?.criteria);
     const fields = available?.fields ?? [];
@@ -52,11 +53,14 @@ export const AlertForm: React.FC<{ job: Job; automation?: Automation }> = ({ job
 
     // Show the saved alert once it loads, and again after each save
     useEffect(() => {
-        if (alert) setDraft(makeDraft(alert, hasLimits));
+        if (!alert) return;
+        setDraft(makeDraft(alert, hasLimits));
+        setChanged(false);
     }, [alert, hasLimits]);
 
     const change = (changes: Partial<Draft>) => {
         setMessage('');
+        setChanged(true);
         setDraft((last) => last && { ...last, ...changes });
     };
 
@@ -158,7 +162,7 @@ export const AlertForm: React.FC<{ job: Job; automation?: Automation }> = ({ job
 
     return (
         <ScheduleBox id={job.id}>
-            <CardContent component="form" noValidate onSubmit={handleSubmit}>
+            <CardContent component="form" noValidate onSubmit={handleSubmit} data-unsaved={changed || saving}>
                 <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <Typography variant="h2" sx={{ overflowWrap: 'anywhere' }}>{job.name}</Typography>
                     {alert && available && (

@@ -18,12 +18,14 @@ import { Users } from '../Users/Users';
 import { describeError, fetchMe, getSession, onLogout } from '../auth';
 import { loggedOutUser, setUserState } from '../features/login/userSlice';
 import { useMessages } from '../hooks/useMessages';
+import { useUpdates } from '../hooks/useUpdates';
 import type { AppDispatch } from '../store';
 
 const App = () => {
   const dispatch = useDispatch<AppDispatch>();
   const [sessionError, setSessionError] = useState('');
   useMessages();
+  useUpdates();
 
   // Find out who is signed in after a reload, and forget them on logout
   useEffect(() => {

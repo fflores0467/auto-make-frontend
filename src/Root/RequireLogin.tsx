@@ -51,7 +51,7 @@ const SignIn = () => {
 
     return (
         <Container component="main" maxWidth="xs" sx={{ py: { xs: 4, md: 8 } }}>
-            <Card>
+            <Card data-unsaved={checking}>
                 <CardContent sx={{ p: 4, textAlign: 'center' }}>
                     <Typography variant="h1" gutterBottom>Log in</Typography>
                     <Typography color="text.secondary" sx={{ mb: 3 }}>Use the Google account you were invited with.</Typography>
