@@ -13,7 +13,7 @@ import { Job } from '../constants/types';
 import { describeEnd, describeFrequency, formatDate, formatLabel, formatValue, getLocalTodayDate, parseJobArguments } from '../constants/utils';
 import { Details } from '../components/Details';
 import { ScheduleBox } from '../components/ScheduleBox';
-import { scheduleAnchor } from '../hooks/useLinkedSchedule';
+import { scheduleAnchor } from '../hooks/useLinked';
 
 type ScheduleCardProps = {
     job: Job;

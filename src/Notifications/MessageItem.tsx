@@ -12,7 +12,7 @@ import OpenInNew from '@mui/icons-material/OpenInNew';
 import Tune from '@mui/icons-material/Tune';
 import { AlertEvent, Message } from '../constants/types';
 import { parseBody } from '../constants/utils';
-import { scheduleAnchor } from '../hooks/useLinkedSchedule';
+import { messageAnchor, scheduleAnchor, useIsLinked } from '../hooks/useLinked';
 
 const ICONS: Record<AlertEvent, React.ReactNode> = {
     match: <NotificationsActiveOutlined color="primary" />,
@@ -26,13 +26,15 @@ const formatTime = (time: number) => new Date(time).toLocaleTimeString(undefined
 
 // One message, with links to where it came from
 export const MessageItem: React.FC<{ message: Message; isNew: boolean }> = ({ message, isNew }) => {
-    const [open, setOpen] = useState(false);
+    const linked = useIsLinked(messageAnchor(message.id));
+    const [opened, setOpen] = useState<boolean | null>(null); // Null until they choose
+    const open = opened ?? linked;
     const { found, note } = parseBody(message);
     const folds = found.length > SHORT + 1; // Hiding a single line would save nothing
     const shown = folds && !open ? found.slice(0, SHORT) : found;
 
     return (
-        <Box component="article" sx={{ display: 'flex', gap: 1.5, p: 2 }}>
+        <Box component="article" id={messageAnchor(message.id)} sx={{ display: 'flex', gap: 1.5, p: 2, scrollMarginTop: 80, ...(linked && { boxShadow: 'inset 4px 0 var(--mui-palette-primary-main)' }) }}>
             <Box aria-hidden sx={{ flexShrink: 0 }}>{ICONS[message.event]}</Box>
             <Box sx={{ minWidth: 0, flexGrow: 1 }}>
                 <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline' }}>

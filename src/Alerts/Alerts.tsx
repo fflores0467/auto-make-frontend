@@ -5,7 +5,7 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useFetchAutomations, useFetchJobs } from '../hooks/apiHooks';
-import { useScrollToLinked } from '../hooks/useLinkedSchedule';
+import { useScrollToLinked } from '../hooks/useLinked';
 import { sortJobs } from '../constants/utils';
 import { Loading } from '../components/Loading';
 import { Page } from '../components/Page';

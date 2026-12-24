@@ -9,7 +9,7 @@ import Typography from '@mui/material/Typography';
 import Add from '@mui/icons-material/Add';
 import { Job } from '../constants/types';
 import { useDeleteJob, useFetchAutomations, useFetchJobs } from '../hooks/apiHooks';
-import { useScrollToLinked } from '../hooks/useLinkedSchedule';
+import { useScrollToLinked } from '../hooks/useLinked';
 import { sortJobs } from '../constants/utils';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Loading } from '../components/Loading';
