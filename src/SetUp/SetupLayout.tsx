@@ -1,0 +1,44 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Stack from '@mui/material/Stack';
+import Step from '@mui/material/Step';
+import StepLabel from '@mui/material/StepLabel';
+import Stepper from '@mui/material/Stepper';
+import { Page } from '../components/Page';
+
+const STEPS = ['Schedule', 'Details', 'Review'];
+
+type SetupLayoutProps = {
+    step: number; // From 0. Past the last one when everything is done
+    back?: string;
+    nextLabel?: string;
+    busy?: boolean;
+    onNext?: () => void;
+    children: React.ReactNode;
+};
+
+// The steps and buttons around each part of creating a schedule
+export const SetupLayout: React.FC<SetupLayoutProps> = ({ step, back, nextLabel = 'Continue', busy, onNext, children }) => (
+    <Page title="New schedule">
+        <Stepper activeStep={step} alternativeLabel sx={{ mb: 3 }}>
+            {STEPS.map((label) => <Step key={label}><StepLabel>{label}</StepLabel></Step>)}
+        </Stepper>
+        <Card>
+            <CardContent
+                component="form" noValidate sx={{ p: { xs: 2, sm: 3 } }}
+                onSubmit={(event: React.FormEvent) => { event.preventDefault(); onNext?.(); }}
+            >
+                {children}
+                {onNext && (
+                    <Stack direction="row" spacing={1.5} sx={{ justifyContent: 'flex-end', mt: 3 }}>
+                        {back && <Button component={Link} to={back} disabled={busy}>Back</Button>}
+                        <Button type="submit" variant="contained" loading={busy}>{nextLabel}</Button>
+                    </Stack>
+                )}
+            </CardContent>
+        </Card>
+    </Page>
+);

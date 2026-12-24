@@ -1,16 +1,20 @@
 import React, { FormEvent, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router-dom';
 import { AlertCriteria, Job } from '../constants/types';
 import { useAlert } from '../hooks/apiHooks';
-import { parseJobArguments } from '../constants/utils';
-
-import Badge from 'react-bootstrap/Badge';
-import Button from 'react-bootstrap/Button';
-import Card from 'react-bootstrap/Card';
-import Col from 'react-bootstrap/Col';
-import Form from 'react-bootstrap/Form';
-import InputGroup from 'react-bootstrap/InputGroup';
-import Row from 'react-bootstrap/Row';
+import { formatDate, formatLabel, formatValue, parseJobArguments } from '../constants/utils';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Chip from '@mui/material/Chip';
+import Grid from '@mui/material/Grid';
+import InputAdornment from '@mui/material/InputAdornment';
+import Link from '@mui/material/Link';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
+import { Loading } from '../components/Loading';
 
 const isValid = (price: string) => /^[1-9]\d*$/.test(price);
 
@@ -42,70 +46,68 @@ export const AlertForm: React.FC<{ job: Job; options: string[] }> = ({ job, opti
         handleSave(Object.fromEntries(entered.map(([name, price]) => [name, Number(price)])));
     };
 
-    const details = Object.entries(parseJobArguments(job.arguments)).map(([key, value]) => `${key}: ${value}`).join(', ');
+    const details = Object.entries(parseJobArguments(job.arguments)).map(([key, value]) => `${formatLabel(key)}: ${formatValue(value)}`).join(' \u00b7 ');
 
     return (
-        <Card className="mb-3" border="secondary">
-            <Card.Header className="d-flex justify-content-between align-items-center">
-                <h6 className="mb-0">{job.name}</h6>
-                {criteria && options.length > 0 && <Badge bg={isOn && job.active ? 'success' : 'secondary'}>{!isOn ? 'No alert' : job.active ? 'Alert on' : 'Paused'}</Badge>}
-            </Card.Header>
-            <Card.Body>
-                <p className="text-muted small">{details}</p>
+        <Card id={`schedule-${job.id}`} sx={{ scrollMarginTop: 80 }}>
+            <CardContent component="form" noValidate onSubmit={handleSubmit}>
+                <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <Typography variant="h2" sx={{ overflowWrap: 'anywhere' }}>{job.name}</Typography>
+                    {criteria && options.length > 0 && (
+                        <Chip size="small" color={isOn && job.active ? 'success' : 'default'} label={!isOn ? 'No alert' : job.active ? 'Alert on' : 'Paused'} />
+                    )}
+                </Stack>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{details}</Typography>
                 {!job.active && (
-                    <p className="text-warning-emphasis small">
-                        This schedule isn't running, so it won't send alerts. To restart it, edit and save it on the{' '}
-                        <Link to="/manage">Manage page</Link>.
-                    </p>
+                    <Alert severity="warning" sx={{ mb: 2 }}>
+                        This schedule has stopped, so it won't send alerts. To restart it, edit and save it in{' '}
+                        <Link component={RouterLink} to="/manage" color="inherit">My schedules</Link>.
+                    </Alert>
                 )}
                 {options.length === 0 ? (
-                    <p className="text-muted mb-0">Alerts aren't available for this automation yet.</p>
+                    <Typography color="text.secondary">Alerts aren't available for this automation yet.</Typography>
                 ) : criteria ? (
-                    <Form onSubmit={handleSubmit} noValidate>
-                        <Row className="g-3 mb-3">
-                            {options.map((name, i) => {
+                    <>
+                        <Grid container spacing={2}>
+                            {options.map((name) => {
                                 const bad = !!prices[name] && !isValid(prices[name]);
                                 return (
-                                    <Col key={name} xs={12} md={6} lg={4}>
-                                        <Form.Group controlId={`alert-${job.id}-${i}`}>
-                                            <Form.Label className="small mb-1">{name}</Form.Label>
-                                            <InputGroup hasValidation>
-                                                <InputGroup.Text>$</InputGroup.Text>
-                                                <Form.Control
-                                                    inputMode="numeric"
-                                                    placeholder="Not watched"
-                                                    value={prices[name] ?? ''}
-                                                    isInvalid={bad}
-                                                    onChange={(event) => {
-                                                        setMessage('');
-                                                        setPrices({ ...prices, [name]: event.target.value.trim() });
-                                                    }}
-                                                />
-                                                <Form.Control.Feedback type="invalid">Enter a whole number above 0.</Form.Control.Feedback>
-                                            </InputGroup>
-                                        </Form.Group>
-                                    </Col>
+                                    <Grid key={name} size={{ xs: 12, sm: 6 }}>
+                                        <TextField
+                                            size="small"
+                                            label={name}
+                                            placeholder="Not watched"
+                                            value={prices[name] ?? ''}
+                                            error={bad}
+                                            helperText={bad && 'Enter a whole number above 0.'}
+                                            onChange={(event) => {
+                                                setMessage('');
+                                                setPrices({ ...prices, [name]: event.target.value.trim() });
+                                            }}
+                                            slotProps={{
+                                                inputLabel: { shrink: true },
+                                                htmlInput: { inputMode: 'numeric' },
+                                                input: { startAdornment: <InputAdornment position="start">$</InputAdornment> },
+                                            }}
+                                        />
+                                    </Grid>
                                 );
                             })}
-                        </Row>
-                        <p className="text-muted small">
+                        </Grid>
+                        <Typography variant="body2" color="text.secondary" sx={{ my: 2 }}>
                             {job.continuous
-                                ? `Messages you each time a price newly qualifies or gets cheaper, until ${job.end_date}.`
+                                ? `Messages you each time a price newly qualifies or gets cheaper, until ${formatDate(job.end_date)}.`
                                 : 'Messages you once, then the schedule stops.'}
-                        </p>
-                        <Button type="submit" size="sm" disabled={saving || invalid || entered.length === 0}>
-                            {saving ? 'Saving...' : 'Save alert'}
-                        </Button>
-                        {isOn && (
-                            <Button size="sm" variant="outline-danger" className="ms-2" disabled={saving} onClick={() => handleSave({})}>
-                                Turn off
-                            </Button>
-                        )}
-                    </Form>
-                ) : !error && <p className="text-muted mb-0">Loading alert...</p>}
-                {message && <p className="text-success small mt-2 mb-0" role="status">{message}</p>}
-                {error && <p className="text-danger small mt-2 mb-0" role="alert">{error}</p>}
-            </Card.Body>
+                        </Typography>
+                        <Stack direction="row" spacing={1}>
+                            <Button type="submit" variant="contained" loading={saving} disabled={invalid || entered.length === 0}>Save alert</Button>
+                            {isOn && <Button color="error" disabled={saving} onClick={() => handleSave({})}>Turn off</Button>}
+                        </Stack>
+                    </>
+                ) : !error && <Loading />}
+                {message && <Alert severity="success" role="status" sx={{ mt: 2 }}>{message}</Alert>}
+                {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
+            </CardContent>
         </Card>
     );
 };

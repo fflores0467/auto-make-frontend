@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
+import { Job } from './types';
 
 // Extend dayjs with customParseFormat for parsing specific date formats
 dayjs.extend(customParseFormat);
@@ -51,14 +52,19 @@ export const findErrorFields = (obj: Record<string, any>) => {
         // Validate dropdown values (must be non-negative)
         if (key === 'time_unit' || key === 'automation_id' || key === 'continuous') {
             if (value < 0) {
-                errors.push({ key, errorMessage: "A value must be selected" });
+                errors.push({ key, errorMessage: "Choose one." });
             }
             return;
         }
 
         // Check for null, undefined, empty string, or NaN
         if (value === null || value === undefined || value === "" || Number.isNaN(value)) {
-            errors.push({ key, errorMessage: "This field is required and cannot be empty." });
+            errors.push({ key, errorMessage: "This is required." });
+            return;
+        }
+
+        if (key === 'interval' && value < 1) {
+            errors.push({ key, errorMessage: "Enter 1 or more." });
             return;
         }
 
@@ -95,6 +101,12 @@ export const findErrorFields = (obj: Record<string, any>) => {
     return errors;
 };
 
+// The same errors by field name
+export const getErrors = (obj: Record<string, any>): Record<string, string> =>
+    Object.fromEntries(findErrorFields(obj).map(({ key, errorMessage }) => [key, errorMessage]));
+
+export const hasErrors = (obj: Record<string, any>) => findErrorFields(obj).length > 0;
+
 // Parse job argument as Job type expects Record<string, string>, but the actual type from the api is a string
 export const parseJobArguments = (argumentsData: string | Record<string, any>): Record<string, any> => {
     let parsedArguments: Record<string, any> = {};
@@ -129,9 +141,30 @@ export const parseAutomationParameters = (parameters: string | undefined): Recor
 export const getDefaultArguments = (parameters: Record<string, string>): Record<string, string> =>
     Object.fromEntries(Object.entries(parameters).map(([key, type]) => [key, type === 'checkbox' ? 'no' : '']));
 
-// The value to save when a form field changes
-export const getFieldValue = (field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement): string =>
-    field instanceof HTMLInputElement && field.type === 'checkbox' ? (field.checked ? 'yes' : 'no') : field.value;
+const LABELS: Record<string, string> = { checkin: 'Check-in', attendies: 'Guests' };
+
+// Automation settings are named by the API, e.g. "annual pass rate"
+export const formatLabel = (key: string) => LABELS[key] ?? key.charAt(0).toUpperCase() + key.slice(1);
+
+export const formatDate = (value: string) => dayjs(value.slice(0, 10)).format('MMM D, YYYY');
+
+export const formatValue = (value: unknown): string => {
+    const text = String(value ?? '');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return formatDate(text);
+    return text === 'yes' ? 'Yes' : text === 'no' ? 'No' : text;
+};
+
+// Running schedules first, then the newest
+export const sortJobs = (jobs: Job[]) => [...jobs].sort((a, b) => b.active - a.active || b.id - a.id);
+
+// e.g. "Every 30 minutes" or "Every day at 09:00"
+export const describeFrequency = ({ interval, time_unit, specific_time }: Job) => {
+    const often = interval === 1 ? `Every ${time_unit.replace(/s$/, '')}` : `Every ${interval} ${time_unit}`;
+    return time_unit === 'days' && specific_time ? `${often} at ${specific_time}` : often;
+};
+
+export const describeEnd = (job: Job) =>
+    job.continuous ? `Runs until ${formatDate(job.end_date)}` : `Stops after the first alert, or on ${formatDate(job.end_date)}`;
 
 // The things an automation can send alerts about, e.g. hotel names. Empty if it doesn't support alerts
 export const parseAlertOptions = (criteria: string | null | undefined): string[] => {

@@ -1,5 +1,4 @@
 /// <reference types="react-scripts" />
-declare module 'react-router-bootstrap';
 
 // The parts of Google Identity Services this site uses
 interface Window {

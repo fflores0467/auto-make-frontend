@@ -1,11 +1,12 @@
 // src/features/setup/jobSlice.ts
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
+import dayjs from 'dayjs';
 import { Job } from '../../constants/types';
 import { getLocalTodayDate } from '../../constants/utils'
 
 // Build start and end dates 
 const start_date: string = getLocalTodayDate()
-const end_date: string = new Date(new Date().setDate(new Date().getDate() + 30)).toISOString().split('T')[0];
+const end_date: string = dayjs().add(30, 'day').format('YYYY-MM-DD');
 
 // Create the slice
 const jobSlice = createSlice({
@@ -16,7 +17,7 @@ const jobSlice = createSlice({
     end_date,
     interval: 30,
     time_unit: 'minutes',
-    specific_time: '',
+    specific_time: ':00',
     automation_id: -1,
     continuous: 0,
     arguments: {}
@@ -33,7 +34,7 @@ const jobSlice = createSlice({
       state.end_date = end_date;
       state.interval = 30;
       state.time_unit = 'minutes';
-      state.specific_time = '';
+      state.specific_time = ':00';
       state.automation_id = -1;
       state.continuous = 0;
       state.arguments = {};

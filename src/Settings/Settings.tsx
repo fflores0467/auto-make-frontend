@@ -5,10 +5,17 @@ import { describeError } from '../auth';
 import { setUserState } from '../features/login/userSlice';
 import type { AppDispatch, RootState } from '../store';
 
-import Button from 'react-bootstrap/Button';
-import Card from 'react-bootstrap/Card';
-import Container from 'react-bootstrap/Container';
-import Form from 'react-bootstrap/Form';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Link from '@mui/material/Link';
+import MenuItem from '@mui/material/MenuItem';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { Page } from '../components/Page';
 
 const url = `${process.env.REACT_APP_API_BASE_URL}/me/pushover`;
 
@@ -22,6 +29,7 @@ export const Settings = () => {
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
+    const [confirming, setConfirming] = useState(false);
 
     const run = async (action: () => Promise<string>) => {
         setBusy(true);
@@ -59,61 +67,65 @@ export const Settings = () => {
     });
 
     const handleRemove = () => {
-        if (window.confirm('Remove your Pushover key? Your price alerts will stop.')) {
-            run(async () => {
-                show((await axios.delete(url)).data.data);
-                return 'Pushover key removed.';
-            });
-        }
+        setConfirming(false);
+        run(async () => {
+            show((await axios.delete(url)).data.data);
+            return 'Pushover key removed.';
+        });
     };
 
     return (
-        <Container fluid className="pt-3">
-            <Card border="dark">
-                <Card.Header as="h5">Settings</Card.Header>
-                <Card.Body style={{ maxWidth: 560 }}>
-                    <p className="text-muted">Signed in as {user.username} ({user.email})</p>
-                    <h6>Price alerts on your phone</h6>
-                    <p>
-                        Alerts arrive through <a href="https://pushover.net" target="_blank" rel="noreferrer">Pushover</a>.
+        <Page title="Settings" description={`Signed in as ${user.username} (${user.email})`}>
+            <Card>
+                <CardContent component="form" noValidate onSubmit={handleSave} sx={{ p: { xs: 2, sm: 3 } }}>
+                    <Typography variant="h2" gutterBottom>Alerts on your phone</Typography>
+                    <Typography color="text.secondary" sx={{ mb: 3 }}>
+                        Alerts arrive through <Link href="https://pushover.net" target="_blank" rel="noreferrer">Pushover</Link>.
                         Install it, create an account, then copy your user key from its main screen.
-                    </p>
-                    {!user.pushover && user.is_admin && (
-                        <p className="text-muted small">Until you save a key, your alerts use the Pushover account set up on the server.</p>
-                    )}
-                    <Form onSubmit={handleSave}>
-                        <Form.Group className="mb-3" controlId="pushoverKey">
-                            <Form.Label>Pushover user key</Form.Label>
-                            <Form.Control
-                                autoComplete="off"
-                                spellCheck={false}
-                                placeholder={user.pushover ? `Saved, ends in ${user.pushover.ending}` : '30 letters and numbers'}
-                                value={key}
-                                onChange={(event) => setKey(event.target.value.trim())}
-                            />
-                        </Form.Group>
+                    </Typography>
+                    <Stack spacing={2.5}>
+                        {!user.pushover && user.is_admin && (
+                            <Alert severity="info">Until you save a key, your alerts use the Pushover account set up on the server.</Alert>
+                        )}
+                        <TextField
+                            label="Pushover user key"
+                            placeholder={user.pushover ? `Saved, ends in ${user.pushover.ending}` : '30 letters and numbers'}
+                            value={key}
+                            onChange={(event) => setKey(event.target.value.trim())}
+                            slotProps={{ inputLabel: { shrink: true }, htmlInput: { autoComplete: 'off', spellCheck: false } }}
+                        />
                         {user.pushover && !key && (
-                            <Form.Group className="mb-3" controlId="pushoverDevice">
-                                <Form.Label>Send to</Form.Label>
-                                <Form.Select value={device} onChange={(event) => setDevice(event.target.value)}>
-                                    <option value="">All my devices</option>
-                                    {devices.map((name) => <option key={name} value={name}>{name}</option>)}
-                                </Form.Select>
-                                <Form.Text>To find a new phone, enter your key again.</Form.Text>
-                            </Form.Group>
+                            <TextField
+                                select label="Send to" value={device} onChange={(event) => setDevice(event.target.value)}
+                                helperText="To find a new phone, enter your key again."
+                                slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
+                            >
+                                <MenuItem value="">All my devices</MenuItem>
+                                {devices.map((name) => <MenuItem key={name} value={name}>{name}</MenuItem>)}
+                            </TextField>
                         )}
-                        <Button type="submit" size="sm" disabled={busy || (!key && (!user.pushover || device === (user.device ?? '')))}>Save</Button>
-                        {user.pushover && (
-                            <>
-                                <Button size="sm" variant="outline-secondary" className="ms-2" disabled={busy} onClick={handleTest}>Send a test</Button>
-                                <Button size="sm" variant="outline-danger" className="ms-2" disabled={busy} onClick={handleRemove}>Remove</Button>
-                            </>
-                        )}
-                    </Form>
-                    {message && <p className="text-success small mt-3 mb-0" role="status">{message}</p>}
-                    {error && <p className="text-danger small mt-3 mb-0" role="alert">{error}</p>}
-                </Card.Body>
+                        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+                            <Button type="submit" variant="contained" disabled={busy || (!key && (!user.pushover || device === (user.device ?? '')))}>Save</Button>
+                            {user.pushover && (
+                                <>
+                                    <Button variant="outlined" disabled={busy} onClick={handleTest}>Send a test</Button>
+                                    <Button color="error" disabled={busy} onClick={() => setConfirming(true)}>Remove</Button>
+                                </>
+                            )}
+                        </Stack>
+                        {message && <Alert severity="success" role="status">{message}</Alert>}
+                        {error && <Alert severity="error">{error}</Alert>}
+                    </Stack>
+                </CardContent>
             </Card>
-        </Container>
+            <ConfirmDialog
+                open={confirming}
+                title="Remove your Pushover key?"
+                text={user.is_admin ? 'Your alerts will use the Pushover account set up on the server.' : 'Your price alerts will stop.'}
+                confirmLabel="Remove"
+                onConfirm={handleRemove}
+                onClose={() => setConfirming(false)}
+            />
+        </Page>
     );
 };
