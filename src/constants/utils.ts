@@ -154,6 +154,25 @@ export const formatValue = (value: unknown): string => {
     return text === 'yes' ? 'Yes' : text === 'no' ? 'No' : text;
 };
 
+// A stay is saved as its first day and a number of nights, but people think of it as two dates.
+// These turn one into the other. Either is empty if there's no stay yet
+export const getCheckout = (checkin: string | undefined, nights: string | undefined): string =>
+    checkin && Number(nights) >= 1 ? dayjs(checkin).add(Number(nights), 'day').format('YYYY-MM-DD') : '';
+
+export const getNights = (checkin: string, checkout: string): string => {
+    const nights = checkin && checkout ? dayjs(checkout).diff(dayjs(checkin), 'day') : 0;
+    return nights >= 1 ? String(nights) : '';
+};
+
+export const formatNights = (nights: string) => `${nights} ${Number(nights) === 1 ? 'night' : 'nights'}`;
+
+// An automation's settings as labels and values, for reading
+export const describeArguments = (values: Record<string, string>): [label: string, value: string][] =>
+    Object.entries(values).map(([key, value]) => {
+        const checkout = key === 'nights' ? getCheckout(values.checkin, value) : '';
+        return checkout ? ['Check-out', `${formatDate(checkout)} (${formatNights(value)})`] : [formatLabel(key), formatValue(value)];
+    });
+
 // Messages under "Today", "Yesterday" or their date, in the order they came
 export const groupByDay = (messages: Message[]): [day: string, messages: Message[]][] => {
     const today = dayjs().startOf('day');

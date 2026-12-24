@@ -4,7 +4,7 @@ import Alert from '@mui/material/Alert';
 import Divider from '@mui/material/Divider';
 import Typography from '@mui/material/Typography';
 import type { RootState } from '../store';
-import { describeEnd, describeFrequency, formatDate, formatLabel, formatValue, hasErrors } from '../constants/utils';
+import { describeArguments, describeEnd, describeFrequency, formatDate, hasErrors } from '../constants/utils';
 import { useJobSubmission } from '../hooks/apiHooks';
 import { useNewJob } from '../hooks/useNewJob';
 import { Details } from '../components/Details';
@@ -30,7 +30,7 @@ export const Review = () => {
             <Typography color="text.secondary" sx={{ mb: 2.5 }}>{automation.name}</Typography>
             <Details items={[['Checks', describeFrequency(job)], ['Starts', formatDate(job.start_date)], ['Ends', describeEnd(job)]]} />
             <Divider sx={{ my: 2.5 }} />
-            <Details items={Object.entries(job.arguments).map(([key, value]) => [formatLabel(key), formatValue(value)])} />
+            <Details items={describeArguments(job.arguments)} />
             {error && <Alert severity="error" sx={{ mt: 2.5 }}>{error}</Alert>}
         </SetupLayout>
     );
