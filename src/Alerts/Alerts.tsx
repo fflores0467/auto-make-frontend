@@ -26,14 +26,14 @@ export const Alerts = () => {
         parseAlertOptions(automations.find((automation) => automation.id === automationId)?.criteria);
 
     return (
-        <Page title="Price alerts" description="Enter the most you'd pay for each hotel. You'll get a message when a price is at or below it.">
+        <Page title="Alerts" description="Choose what each schedule should message you about.">
             {error ? (
                 <Alert severity="error">{error}</Alert>
             ) : loading ? (
                 <Loading />
             ) : jobs.length === 0 ? (
                 <Typography color="text.secondary">
-                    You have no schedules yet. <Link component={RouterLink} to="/setup/schedule">Create one</Link> to set a price alert.
+                    You have no schedules yet. <Link component={RouterLink} to="/setup/schedule">Create one</Link> to set an alert.
                 </Typography>
             ) : (
                 <Stack spacing={2}>

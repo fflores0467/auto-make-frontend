@@ -46,7 +46,7 @@ export const Manage = () => {
                 <Card>
                     <CardContent sx={{ textAlign: 'center', py: 6 }}>
                         <Typography variant="h2" gutterBottom>No schedules yet</Typography>
-                        <Typography color="text.secondary" sx={{ mb: 3 }}>Create one to start watching prices.</Typography>
+                        <Typography color="text.secondary" sx={{ mb: 3 }}>Create one to start running an automation.</Typography>
                         <Button component={Link} to="/setup/schedule" variant="contained">New schedule</Button>
                     </CardContent>
                 </Card>
@@ -85,7 +85,7 @@ export const Manage = () => {
             <ConfirmDialog
                 open={!!removing}
                 title={`Delete ${removing ? `"${removing.name}"` : 'schedule'}?`}
-                text="Its price alert is deleted too. This can't be undone."
+                text="Its alert is deleted too. This can't be undone."
                 confirmLabel="Delete"
                 busy={deleting}
                 error={deleteError}

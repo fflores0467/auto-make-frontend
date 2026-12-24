@@ -19,7 +19,7 @@ import { Page } from '../components/Page';
 
 const url = `${import.meta.env.REACT_APP_API_BASE_URL}/me/pushover`;
 
-// Where someone's price alerts are sent
+// Where someone's alerts are sent
 export const Settings = () => {
     const dispatch = useDispatch<AppDispatch>();
     const user = useSelector((state: RootState) => state.user);
@@ -121,7 +121,7 @@ export const Settings = () => {
             <ConfirmDialog
                 open={confirming}
                 title="Remove your Pushover key?"
-                text={user.is_admin ? 'Your alerts will use the Pushover account set up on the server.' : 'Your price alerts will stop.'}
+                text={user.is_admin ? 'Your alerts will use the Pushover account set up on the server.' : 'Your alerts will stop.'}
                 confirmLabel="Remove"
                 onConfirm={handleRemove}
                 onClose={() => setConfirming(false)}

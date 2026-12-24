@@ -37,7 +37,7 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({ job, automationName,
             </CardContent>
             <CardActions sx={{ px: 1.5, pb: 1.5 }}>
                 <Button size="small" startIcon={<EditOutlined />} onClick={onEdit}>Edit</Button>
-                <Button size="small" startIcon={<NotificationsNone />} component={Link} to={`/alerts#schedule-${job.id}`}>Price alert</Button>
+                <Button size="small" startIcon={<NotificationsNone />} component={Link} to={`/alerts#schedule-${job.id}`}>Alert</Button>
                 <Button size="small" color="error" startIcon={<DeleteOutline />} onClick={onDelete} sx={{ ml: 'auto !important' }}>Delete</Button>
             </CardActions>
         </Card>
