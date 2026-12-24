@@ -7,20 +7,23 @@ const historyPage = `${scope}notifications`;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
-const openPages = () => self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+// The open pages of this app. matchAll also finds other sites at the same address, such as the owner's other projects on
+// GitHub Pages. The privacy policy is a plain page, so it can't open a message either
+const openPages = async () => (await self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+    .filter(({ url }) => url.startsWith(scope) && !url.startsWith(`${scope}privacy.html`));
 
 self.addEventListener('push', (event) => {
-    let message = {};
+    let message;
     try {
         message = event.data.json().notification;
     } catch {
         // Browsers stop sending messages to sites that don't show something for each one, so show one anyway
     }
-    const { title = 'AutoMake', body = 'You have a new message.', navigate = historyPage, tag, actions = [], data } = message;
+    const { title = 'AutoMake', body = 'You have a new message.', navigate = historyPage, tag, actions = [], data } = message ?? {};
     const unread = data?.unread;
 
-    event.waitUntil(Promise.all([
-        self.registration.showNotification(title, {
+    event.waitUntil((async () => {
+        await self.registration.showNotification(title, {
             body,
             icon: 'icon-192.png',
             badge: 'badge-96.png', // The small one-colour icon in Android's status bar
@@ -28,10 +31,12 @@ self.addEventListener('push', (event) => {
             data: { navigate, buttons: Object.fromEntries(actions.map((button) => [button.action, button.navigate])) },
             // A newer message about the same thing replaces the old one, but still makes a sound
             ...(tag && { tag, renotify: true }),
-        }),
-        unread && self.navigator.setAppBadge?.(unread).catch(() => {}),
-        unread && openPages().then((pages) => pages.forEach((page) => page.postMessage({ type: 'unread', unread }))),
-    ]));
+        });
+        if (!unread) return;
+        await self.navigator.setAppBadge?.(unread).catch(() => {});
+        // Last, because the Notifications page takes the notification away if someone is already reading it there
+        for (const page of await openPages()) page.postMessage({ type: 'unread', unread });
+    })());
 });
 
 // Phones shut the app down in the background, and it can then start on its home page and miss our message.

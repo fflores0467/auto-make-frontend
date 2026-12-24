@@ -14,6 +14,7 @@ import { describeError } from '../auth';
 import { groupByDay } from '../constants/utils';
 import { Message } from '../constants/types';
 import { setUnread } from '../features/messages/unreadSlice';
+import { isInFront, useInFront } from '../hooks/useInFront';
 import { useLinkedMessage, useScrollToLinked } from '../hooks/useLinked';
 import { messagesUrl } from '../hooks/useMessages';
 import { getPushStatus } from '../push';
@@ -27,64 +28,84 @@ import { MessageItem } from './MessageItem';
 export const Notifications = () => {
     const dispatch = useDispatch<AppDispatch>();
     const unread = useSelector((state: RootState) => state.unread);
-    const [messages, setMessages] = useState<Message[] | null>(null); // null until loaded
-    const [more, setMore] = useState(false);
+    const inFront = useInFront();
+    const [list, setList] = useState<{ messages: Message[]; more: boolean } | null>(null); // null until loaded
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [confirming, setConfirming] = useState(false);
-    const loaded = useRef(false);
+    const loads = useRef(0);
+    const fresh = useRef(new Set<number>()); // New since they last looked, even after they're marked as read
+    const messages = list?.messages;
     const linked = useLinkedMessage();
     useScrollToLinked(!!messages?.some(({ id }) => id === linked));
-    const fresh = useRef(new Set<number>()); // New on this visit, even after they're marked as read
 
-    const run = useCallback(async (action: () => Promise<void>) => {
-        setBusy(true);
+    const attempt = useCallback(async (action: () => Promise<void>) => {
         setError('');
         try {
             await action();
         } catch (err) {
             setError(describeError(err));
-        } finally {
-            setBusy(false);
         }
     }, []);
 
-    // Load once, and again when something new arrives while this page is open
-    useEffect(() => {
-        if (loaded.current && unread === 0) return;
-        loaded.current = true;
-        run(async () => {
-            const { data } = await axios.get(messagesUrl);
-            const found: Message[] = data.data.messages;
-            found.filter(({ read_at }) => !read_at).forEach(({ id }) => fresh.current.add(id));
-            setMessages(found);
-            setMore(data.data.more);
-            if (data.data.unread > 0) {
-                const read = await axios.post(`${messagesUrl}/read`, { up_to: found[0].id });
-                dispatch(setUnread(read.data.data.unread));
+    // For the buttons, which can't be pressed again until it's done
+    const run = useCallback(async (action: () => Promise<void>) => {
+        setBusy(true);
+        await attempt(action);
+        setBusy(false);
+    }, [attempt]);
+
+    const load = useCallback(() => attempt(async () => {
+        const turn = ++loads.current;
+        const { data } = await axios.get(messagesUrl);
+        if (turn !== loads.current) return; // A newer one has started
+        const newest: Message[] = data.data.messages;
+        newest.filter(({ read_at }) => !read_at).forEach(({ id }) => fresh.current.add(id));
+        // If nothing changed, keep what's there, because it can include older ones they asked for
+        setList((shown) => (shown && shown.messages[0]?.id === newest[0]?.id ? shown : { messages: newest, more: data.data.more }));
+
+        // Once they've been seen here, mark them as read and take them off this device's list.
+        // If nobody is looking, leave them alone. This runs again when someone comes back
+        let left: number = data.data.unread;
+        if (isInFront()) {
+            if (left > 0) {
+                const read = await axios.post(`${messagesUrl}/read`, { up_to: newest[0].id });
+                left = read.data.data.unread;
             }
-            // They've been seen here, so take them off the phone's list
             const worker = await navigator.serviceWorker?.getRegistration(import.meta.env.BASE_URL);
             (await worker?.getNotifications())?.forEach((notification) => notification.close());
-        });
-    }, [unread, run, dispatch]);
+        }
+        dispatch(setUnread(left));
+    }), [attempt, dispatch]);
+
+    // Load when they open this page, and each time they come back to it
+    useEffect(() => {
+        if (!inFront) return;
+        load();
+        const seen = fresh.current;
+        return () => seen.clear(); // They've looked away, so these aren't new any more
+    }, [inFront, load]);
+
+    // Also when something new arrives, or if this page opened behind something else
+    useEffect(() => {
+        if (unread > 0 || loads.current === 0) load();
+    }, [unread, load]);
 
     const handleMore = useCallback(() => run(async () => {
-        const { data } = await axios.get(messagesUrl, { params: { before: messages!.at(-1)!.id } });
-        setMessages([...messages!, ...data.data.messages]);
-        setMore(data.data.more);
+        const last = messages!.at(-1)!.id;
+        const { data } = await axios.get(messagesUrl, { params: { before: last } });
+        setList((shown) => (shown?.messages.at(-1)?.id === last ? { messages: [...shown.messages, ...data.data.messages], more: data.data.more } : shown));
     }), [messages, run]);
 
     // An older notification can link further back than the first page
-    const isFurtherBack = more && linked !== null && !!messages && messages.at(-1)!.id > linked;
+    const isFurtherBack = !!list?.more && linked !== null && list.messages.at(-1)!.id > linked;
     useEffect(() => {
         if (isFurtherBack && !error) handleMore();
     }, [isFurtherBack, error, handleMore]);
 
     const handleClear = () => run(async () => {
         await axios.delete(messagesUrl);
-        setMessages([]);
-        setMore(false);
+        setList({ messages: [], more: false });
         dispatch(setUnread(0));
         setConfirming(false);
     });
@@ -118,7 +139,7 @@ export const Notifications = () => {
                         </Card>
                     </Box>
                 ))}
-                {more && <Button disabled={busy} onClick={handleMore}>Show older</Button>}
+                {list?.more && <Button disabled={busy} onClick={handleMore}>Show older</Button>}
             </Stack>
             <ConfirmDialog
                 open={confirming}
