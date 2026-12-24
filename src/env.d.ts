@@ -1,4 +1,8 @@
-/// <reference types="react-scripts" />
+/// <reference types="vite/client" />
+
+interface ImportMetaEnv {
+    readonly REACT_APP_API_BASE_URL: string;
+}
 
 // The parts of Google Identity Services this site uses
 interface Window {

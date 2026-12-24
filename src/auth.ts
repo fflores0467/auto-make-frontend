@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { User } from './constants/types';
 
-const baseUrl = process.env.REACT_APP_API_BASE_URL;
+const baseUrl = import.meta.env.REACT_APP_API_BASE_URL;
 const STORAGE_KEY = 'auto-make-session';
 const LOGOUT_EVENT = 'auto-make-logout';
 

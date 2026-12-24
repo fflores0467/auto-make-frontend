@@ -17,7 +17,7 @@ import Typography from '@mui/material/Typography';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Page } from '../components/Page';
 
-const url = `${process.env.REACT_APP_API_BASE_URL}/me/pushover`;
+const url = `${import.meta.env.REACT_APP_API_BASE_URL}/me/pushover`;
 
 // Where someone's price alerts are sent
 export const Settings = () => {
