@@ -4,6 +4,7 @@ import type { RootState } from '../store';
 import { logout } from '../auth';
 
 import AppBar from '@mui/material/AppBar';
+import Badge from '@mui/material/Badge';
 import BottomNavigation from '@mui/material/BottomNavigation';
 import BottomNavigationAction from '@mui/material/BottomNavigationAction';
 import Box from '@mui/material/Box';
@@ -16,11 +17,13 @@ import EventRepeat from '@mui/icons-material/EventRepeat';
 import GroupOutlined from '@mui/icons-material/GroupOutlined';
 import NotificationsNone from '@mui/icons-material/NotificationsNone';
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
+import Tune from '@mui/icons-material/Tune';
 
 const PAGES = [
   { path: '/manage', label: 'Schedules', icon: <EventRepeat /> },
   { path: '/setup', label: 'New', icon: <AddCircleOutline /> },
-  { path: '/alerts', label: 'Alerts', icon: <NotificationsNone /> },
+  { path: '/alerts', label: 'Alerts', icon: <Tune /> },
+  { path: '/notifications', label: 'Notifications', icon: <NotificationsNone /> },
   { path: '/settings', label: 'Settings', icon: <SettingsOutlined /> },
 ];
 const USERS_PAGE = { path: '/users', label: 'Users', icon: <GroupOutlined /> };
@@ -28,10 +31,13 @@ const USERS_PAGE = { path: '/users', label: 'Users', icon: <GroupOutlined /> };
 // A top bar, with the pages in it on computers and in a bottom menu on phones
 export const Header = () => {
   const user = useSelector((state: RootState) => state.user);
+  const unread = useSelector((state: RootState) => state.unread);
   const { pathname } = useLocation();
   const loggedIn = user.id > 0;
   const pages = !loggedIn ? [] : user.is_admin ? [...PAGES, USERS_PAGE] : PAGES;
   const current = pages.find(({ path }) => pathname.startsWith(path))?.path ?? false;
+  const withCount = (path: string, icon: React.ReactNode) =>
+    path === '/notifications' ? <Badge badgeContent={unread} color="error" aria-label={unread ? `${unread} unread` : undefined}>{icon}</Badge> : icon;
 
   return (
     <>
@@ -43,7 +49,7 @@ export const Header = () => {
           <Box component="nav" aria-label="Pages" sx={{ display: { xs: 'none', md: 'flex' }, gap: 0.5 }}>
             {pages.map(({ path, label, icon }) => (
               <Button
-                key={path} component={Link} to={path} startIcon={icon}
+                key={path} component={Link} to={path} startIcon={withCount(path, icon)}
                 color={current === path ? 'primary' : 'inherit'}
                 aria-current={current === path ? 'page' : undefined}
               >
@@ -67,9 +73,10 @@ export const Header = () => {
           component="nav" aria-label="Pages" square elevation={8}
           sx={{ display: { md: 'none' }, position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 'appBar', pb: 'env(safe-area-inset-bottom)' }}
         >
-          <BottomNavigation showLabels value={current}>
-            {pages.map(({ path, label, icon }) => (
-              <BottomNavigationAction key={path} component={Link} to={path} value={path} label={label} icon={icon} sx={{ minWidth: 0, px: 0.5 }} />
+          {/* Six don't fit, so Settings has a link to Users */}
+          <BottomNavigation showLabels value={current === USERS_PAGE.path ? '/settings' : current}>
+            {PAGES.map(({ path, label, icon }) => (
+              <BottomNavigationAction key={path} component={Link} to={path} value={path} label={label} icon={withCount(path, icon)} sx={{ minWidth: 0, px: 0.5 }} />
             ))}
           </BottomNavigation>
         </Paper>

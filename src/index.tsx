@@ -1,3 +1,4 @@
+import './install';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './Root/App';
@@ -9,6 +10,9 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { store } from './store';
 import { theme } from './theme';
+import { registerWorker } from './push';
+
+registerWorker();
 
 const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement

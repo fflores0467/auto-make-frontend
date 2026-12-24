@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { User } from './constants/types';
+import { forgetDevice } from './push';
 
 const baseUrl = import.meta.env.REACT_APP_API_BASE_URL;
 const STORAGE_KEY = 'auto-make-session';
@@ -16,8 +17,10 @@ const forgetSession = () => {
 };
 
 export const logout = async () => {
+    // The next person to use this browser shouldn't get their notifications
+    const endpoint = await forgetDevice().catch(() => undefined);
     try {
-        await axios.post(`${baseUrl}/auth/logout`);
+        await axios.post(`${baseUrl}/auth/logout`, { endpoint });
     } catch (err) {
         console.error('Could not cancel the session on the server:', err);
     }
