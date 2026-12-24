@@ -42,6 +42,8 @@ export const login = async (credential: string): Promise<User> => {
 
 export const fetchMe = async (): Promise<User> => (await axios.get(`${baseUrl}/me`)).data.data;
 
+export const changeName = async (username: string): Promise<User> => (await axios.put(`${baseUrl}/me`, { username })).data.data;
+
 // The message our API gave for a failed request, if it gave one
 export const describeError = (err: unknown): string =>
     (axios.isAxiosError(err) && err.response?.data?.message) || 'Could not reach the API. Please try again later.';
