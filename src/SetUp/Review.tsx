@@ -6,12 +6,13 @@ import Typography from '@mui/material/Typography';
 import type { RootState } from '../store';
 import { describeEnd, describeFrequency, formatDate, formatLabel, formatValue, hasErrors } from '../constants/utils';
 import { useJobSubmission } from '../hooks/apiHooks';
+import { useNewJob } from '../hooks/useNewJob';
 import { Details } from '../components/Details';
 import { SetupLayout } from './SetupLayout';
 
 export const Review = () => {
     const navigate = useNavigate();
-    const job = useSelector((state: RootState) => state.job);
+    const job = useNewJob();
     const automation = useSelector((state: RootState) => state.automation);
     const userId = useSelector((state: RootState) => state.user.id);
     const { submitJob, loading, error } = useJobSubmission();

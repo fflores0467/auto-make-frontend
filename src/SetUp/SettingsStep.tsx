@@ -5,13 +5,14 @@ import Typography from '@mui/material/Typography';
 import type { AppDispatch, RootState } from '../store';
 import { getErrors, hasErrors, parseAutomationParameters } from '../constants/utils';
 import { setJob } from '../features/setup/jobSlice';
+import { useNewJob } from '../hooks/useNewJob';
 import { ArgumentFields } from '../components/ArgumentFields';
 import { SetupLayout } from './SetupLayout';
 
 export const SettingsStep = () => {
     const dispatch = useDispatch<AppDispatch>();
     const navigate = useNavigate();
-    const job = useSelector((state: RootState) => state.job);
+    const job = useNewJob();
     const automation = useSelector((state: RootState) => state.automation);
     const [errors, setErrors] = useState<Record<string, string>>({});
 
