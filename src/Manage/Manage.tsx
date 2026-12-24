@@ -1,215 +1,98 @@
-import React, { useState, useEffect } from 'react';
-import { useSelector } from 'react-redux';
-import type { RootState } from '../store';
-
-import { useFetchAutomations, useFetchJobs } from "../hooks/apiHooks";
-import { Loading } from '../components/Loading';
-import { Header } from '../components/BasicHeader';
-import { Job } from "../constants/types";
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import Add from '@mui/icons-material/Add';
+import { Job } from '../constants/types';
+import { useDeleteJob, useFetchAutomations, useFetchJobs } from '../hooks/apiHooks';
+import { sortJobs } from '../constants/utils';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { Loading } from '../components/Loading';
+import { Notice } from '../components/Notice';
+import { Page } from '../components/Page';
+import { EditDialog } from './EditDialog';
+import { ScheduleCard } from './ScheduleCard';
 
-import { View } from './View';
-import { Edit } from './Edit';
-import { SaveButton } from './SaveButton';
-import { EditButton } from './EditButton';
-import { CancelButton } from './CancelButton';
-import { DeleteButton } from './DeleteButton';
-
-import Alert from 'react-bootstrap/Alert';
-import Card from 'react-bootstrap/Card';
-import Container from 'react-bootstrap/Container';
-import Row from 'react-bootstrap/Row';
-import Col from 'react-bootstrap/Col';
-import Button from 'react-bootstrap/Button'
-
-const ManageContent: React.FC<{ userId: number }> = ({ userId }) => {
-    const { data: jobs, loading: jobsLoading, error: jobsError, refetch: refetchJobs } = useFetchJobs();
-    const { data: automations, loading: automationsLoading, error: automationsError, refetch: refetchAutomations } = useFetchAutomations();
-
-    // Editing states
-    const [currentlyEditingJobId, setCurrentlyEditingJobId] = useState<number>(-1); // Opens edit menu on specific row based on job id 
-    const [editedJob, setEditedJob] = useState<Job | undefined>(); // Parent state which changes in Edit component, and passed to Save Component
-    const [errorFields, setErrorFields] = useState<Record<string, string>>({}); // error fields set by Save component and removed by Cancel, values used by Edit component
-
-    const [successfulJobId, setSuccessfulJobId] = useState<number>(-1); // Used to check if edit or delete on job id was sucessful
-
-    // Refetch data after a successful operation
-    useEffect(() => {
-        if (successfulJobId !== -1) {
-            refetchJobs(); // Refresh the job list
-            refetchAutomations(); // Optionally refresh automations if needed
-            setCurrentlyEditingJobId(-1); // Close edit menu
-
-            // Clear success indication after 3 seconds
-            const timer = setTimeout(() => setSuccessfulJobId(-1), 3000);
-
-            // Clear timeout if the component unmounts
-            return () => clearTimeout(timer);
-        }
-    }, [successfulJobId, refetchJobs, refetchAutomations]);
-
-    // Helper: Get automation name
-    const getAutomationNameById = (automation_id: number): string => {
-        const automation = automations?.find((a) => a.id === automation_id);
-        return automation ? automation.name : 'Unknown Automation';
-    };
-
-    // Ensure user ID exists before proceeding
-    if (!userId) {
-        return (
-            <Container className="d-flex justify-content-center align-items-center mt-5">
-                <Card className="text-center shadow" style={{ width: '24rem' }}>
-                    <Card.Body>
-                        <Card.Title>Access Denied</Card.Title>
-                        <Card.Text>
-                            You must be logged in to access this page. Please log in to continue.
-                        </Card.Text>
-                        <Link to="/login" className="btn btn-primary mt-3">
-                            Go to Login
-                        </Link>
-                    </Card.Body>
-                </Card>
-            </Container>
-        );
-    }
-
-    if (jobsLoading || automationsLoading) {
-        return <Loading Header={<Header title={"Manage Automation Schedules"} />} />;
-    }
-
-    if (jobsError || automationsError) {
-        return (
-            <Container className="pt-3">
-                <Alert variant="danger" className="mt-4">
-                    <Alert.Heading>Something went wrong!</Alert.Heading>
-                    <p>
-                        We encountered an issue while loading the data. Please check your internet connection and try refreshing the page.
-                    </p>
-                    <hr />
-                    <p className="mb-0">
-                        <strong>Error Details:</strong> {jobsError || automationsError}
-                    </p>
-                </Alert>
-            </Container>
-        );
-    }
-
-    const successfulJob = jobs.find((j) => j.id === successfulJobId);
-    return (
-        <Container fluid className="pt-3">
-            <Card border={'dark'}>
-                <Card.Header>
-                    <Header title={"Manage Automation Schedules"} />
-                </Card.Header>
-                <Card.Body>
-
-                    {successfulJobId !== -1 && (
-                        <div className="text-success text-center mb-3">
-                            {successfulJob
-                                ? `Job "${successfulJob.name}" updated successfully!`
-                                : `Job was deleted successfully!`}
-                        </div>
-                    )}
-                    {jobs.length > 0 ? (
-                        jobs.map((job) => (
-                            <React.Fragment key={job.id}>
-                                <Card border={successfulJobId === job.id ? "success" : "secondary"}>
-                                    <Card.Header as="h5">
-                                        {job.name}
-                                    </Card.Header>
-                                    <Card.Body>
-                                        <Row>
-                                            {/* Edit or View Component */}
-                                            <Col md={10}>
-                                                {currentlyEditingJobId === job.id ? (
-                                                    <Edit
-                                                        job={job}
-                                                        onEdit={setEditedJob}
-                                                        errorFields={errorFields}
-                                                    />
-                                                ) : (
-                                                    <View
-                                                        job={job}
-                                                        automation_name={getAutomationNameById(job.automation_id)}
-                                                    />
-                                                )}
-                                            </Col>
-                                            {/* Buttons */}
-                                            <Col style={{ alignContent: 'center' }} md={2} className="border-start ps-3">
-                                                <Row>
-                                                    {currentlyEditingJobId === job.id ? (
-                                                        <>
-                                                            <SaveButton
-                                                                job={editedJob}
-                                                                automation_name={getAutomationNameById(job.automation_id)}
-                                                                onSave={setSuccessfulJobId}
-                                                                setErrorFields={setErrorFields}
-                                                            />
-                                                            <CancelButton
-                                                                onClick={setCurrentlyEditingJobId}
-                                                                setErrorFields={setErrorFields}
-                                                            />
-
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                            <EditButton
-                                                                job={job}
-                                                                onClick={setCurrentlyEditingJobId}
-                                                            />
-                                                            <DeleteButton
-                                                                job={job}
-                                                                onDelete={(deletedJobId) => setSuccessfulJobId(deletedJobId)}
-                                                            />
-                                                        </>
-                                                    )}
-                                                </Row>
-                                            </Col>
-                                        </Row>
-                                    </Card.Body>
-                                </Card>
-                                <br />
-                            </React.Fragment>
-                        ))
-                    ) : (
-                        <Card.Body className="text-center">
-                            <h5 className="text-muted">No Automation Schedules Found</h5>
-                            <p className="mt-2 text-muted">
-                                It seems like there are no automation schedules available on your account.
-                                <br />
-                                Start by creating a new schedule or refreshing the page to see if there are any updates.
-                            </p>
-                            <Link to="/setup/schedule" aria-label="Go to Create Schedule Page">
-                                <Button variant="primary">Create New Schedule</Button>
-                            </Link>
-                        </Card.Body>
-                    )}
-                </Card.Body>
-            </Card>
-        </Container>
-    );
-};
+const NewButton = () => <Button component={Link} to="/setup/schedule" variant="contained" startIcon={<Add />}>New</Button>;
 
 export const Manage = () => {
-    const user = useSelector((state: RootState) => state.user);
+    const { data: jobs, loading: jobsLoading, error: jobsError, refetch } = useFetchJobs();
+    const { data: automations, loading: automationsLoading, error: automationsError } = useFetchAutomations();
+    const { deleteJob, loading: deleting, error: deleteError } = useDeleteJob();
+    const [editing, setEditing] = useState<Job | null>(null);
+    const [removing, setRemoving] = useState<Job | null>(null);
+    const [notice, setNotice] = useState('');
 
-    if (user.id < 0) {
-        return (
-            <Container className="d-flex justify-content-center align-items-center mt-5">
-                <Card className="text-center shadow" style={{ width: '24rem' }}>
-                    <Card.Body>
-                        <Card.Title>Access Denied</Card.Title>
-                        <Card.Text>
-                            You must be logged in to access this page. Please log in to continue.
-                        </Card.Text>
-                        <Link to="/home" aria-label="Go to Login Page">
-                            <Button variant="primary">Go to Login</Button>
-                        </Link>
-                    </Card.Body>
+    const error = jobsError || automationsError;
+    const isFirstLoad = (jobsLoading && jobs.length === 0) || automationsLoading;
+
+    const handleDelete = async () => {
+        if (removing && await deleteJob(removing.id)) {
+            setNotice(`"${removing.name}" deleted`);
+            setRemoving(null);
+            refetch();
+        }
+    };
+
+    const content = () => {
+        if (error) return <Alert severity="error">{error}</Alert>;
+        if (isFirstLoad) return <Loading />;
+        if (jobs.length === 0) {
+            return (
+                <Card>
+                    <CardContent sx={{ textAlign: 'center', py: 6 }}>
+                        <Typography variant="h2" gutterBottom>No schedules yet</Typography>
+                        <Typography color="text.secondary" sx={{ mb: 3 }}>Create one to start watching prices.</Typography>
+                        <Button component={Link} to="/setup/schedule" variant="contained">New schedule</Button>
+                    </CardContent>
                 </Card>
-            </Container>
+            );
+        }
+        return (
+            <Stack spacing={2}>
+                {sortJobs(jobs).map((job) => (
+                    <ScheduleCard
+                        key={job.id}
+                        job={job}
+                        automationName={automations.find(({ id }) => id === job.automation_id)?.name ?? 'Unknown automation'}
+                        onEdit={() => setEditing(job)}
+                        onDelete={() => setRemoving(job)}
+                    />
+                ))}
+            </Stack>
         );
-    }
+    };
 
-    return <ManageContent userId={user.id} />;
+    return (
+        <Page title="My schedules" action={jobs.length > 0 && <NewButton />}>
+            {content()}
+            {editing && (
+                <EditDialog
+                    job={editing}
+                    automations={automations}
+                    onClose={() => setEditing(null)}
+                    onSaved={() => {
+                        setNotice('Schedule saved');
+                        setEditing(null);
+                        refetch();
+                    }}
+                />
+            )}
+            <ConfirmDialog
+                open={!!removing}
+                title={`Delete ${removing ? `"${removing.name}"` : 'schedule'}?`}
+                text="Its price alert is deleted too. This can't be undone."
+                confirmLabel="Delete"
+                busy={deleting}
+                error={deleteError}
+                onConfirm={handleDelete}
+                onClose={() => setRemoving(null)}
+            />
+            <Notice message={notice} onClose={() => setNotice('')} />
+        </Page>
+    );
 };

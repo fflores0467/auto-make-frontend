@@ -46,12 +46,14 @@ export type AlertCriteria = Record<string, number>;
 
 type TimeUnit = {
     unit: string,
-    time_str: string
+    defaultTime: string // For specific_time, which means something different for each unit
+    timeLabel?: string
+    timeHelp?: string
 }
 
 // Time unit options
 export const time_units: TimeUnit[] = [
-    { unit: "minutes", time_str: ":SS" },
-    { unit: "hours", time_str: "MM:SS || :MM" },
-    { unit: "days", time_str: "HH:MM:SS || HH:MM" }
+    { unit: "minutes", defaultTime: ":00" },
+    { unit: "hours", defaultTime: ":00", timeLabel: "At minute", timeHelp: "For example :15 for quarter past" },
+    { unit: "days", defaultTime: "09:00", timeLabel: "At time", timeHelp: "Eastern time" }
 ];

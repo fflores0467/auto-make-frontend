@@ -1,46 +1,45 @@
-import { Link } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
+import Alert from '@mui/material/Alert';
+import Link from '@mui/material/Link';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 import { useFetchAutomations, useFetchJobs } from '../hooks/apiHooks';
-import { parseAlertOptions } from '../constants/utils';
+import { parseAlertOptions, sortJobs } from '../constants/utils';
 import { Loading } from '../components/Loading';
+import { Page } from '../components/Page';
 import { AlertForm } from './AlertForm';
-
-import Alert from 'react-bootstrap/Alert';
-import Card from 'react-bootstrap/Card';
-import Container from 'react-bootstrap/Container';
 
 export const Alerts = () => {
     const { data: jobs, loading: jobsLoading, error: jobsError } = useFetchJobs();
     const { data: automations, loading: automationsLoading, error: automationsError } = useFetchAutomations();
-
-    if (jobsLoading || automationsLoading) {
-        return <Loading Header={<h5 className="mb-0">Price Alerts</h5>} />;
-    }
-
+    const { hash } = useLocation();
+    const loading = jobsLoading || automationsLoading;
     const error = jobsError || automationsError;
+
+    // Links from a schedule go straight to its alert
+    useEffect(() => {
+        if (!loading && hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+    }, [loading, hash]);
+
     const optionsFor = (automationId: number) =>
         parseAlertOptions(automations.find((automation) => automation.id === automationId)?.criteria);
 
     return (
-        <Container fluid className="pt-3">
-            <Card border="dark">
-                <Card.Header as="h5">Price Alerts</Card.Header>
-                <Card.Body>
-                    {error ? (
-                        <Alert variant="danger">{error}</Alert>
-                    ) : jobs.length === 0 ? (
-                        <p className="text-center text-muted mb-0">
-                            You have no schedules yet. <Link to="/setup/schedule">Create one</Link> to set a price alert.
-                        </p>
-                    ) : (
-                        <>
-                            <p>Enter the most you'd pay per hotel. You'll get a message when a price is at or below it.</p>
-                            {jobs.map((job) => (
-                                <AlertForm key={job.id} job={job} options={optionsFor(job.automation_id)} />
-                            ))}
-                        </>
-                    )}
-                </Card.Body>
-            </Card>
-        </Container>
+        <Page title="Price alerts" description="Enter the most you'd pay for each hotel. You'll get a message when a price is at or below it.">
+            {error ? (
+                <Alert severity="error">{error}</Alert>
+            ) : loading ? (
+                <Loading />
+            ) : jobs.length === 0 ? (
+                <Typography color="text.secondary">
+                    You have no schedules yet. <Link component={RouterLink} to="/setup/schedule">Create one</Link> to set a price alert.
+                </Typography>
+            ) : (
+                <Stack spacing={2}>
+                    {sortJobs(jobs).map((job) => <AlertForm key={job.id} job={job} options={optionsFor(job.automation_id)} />)}
+                </Stack>
+            )}
+        </Page>
     );
 };

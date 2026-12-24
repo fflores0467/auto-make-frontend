@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Outlet } from 'react-router-dom';
-import Alert from 'react-bootstrap/Alert';
-import Container from 'react-bootstrap/Container';
+import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Container from '@mui/material/Container';
+import Link from '@mui/material/Link';
+import Typography from '@mui/material/Typography';
 import { describeError, getSession, login, showGoogleButton } from '../auth';
 import { setUserState } from '../features/login/userSlice';
 import { Loading } from '../components/Loading';
@@ -14,8 +19,8 @@ export const RequireLogin = ({ sessionError }: { sessionError: string }) => {
 
     if (user.id > 0) return <Outlet />;
     if (!getSession()) return <SignIn />;
-    if (sessionError) return <Container className="mt-5" style={{ maxWidth: 420 }}><Alert variant="danger">{sessionError}</Alert></Container>;
-    return <Loading Header={<h5 className="mb-0">Signing in</h5>} />;
+    if (sessionError) return <Container maxWidth="xs" sx={{ py: 6 }}><Alert severity="error">{sessionError}</Alert></Container>;
+    return <Loading label="Signing in" />;
 };
 
 const SignIn = () => {
@@ -45,13 +50,17 @@ const SignIn = () => {
     }, [dispatch]);
 
     return (
-        <Container className="mt-5" style={{ maxWidth: 420 }}>
-            <h1 className="h3 mb-3">Log in</h1>
-            {error && <Alert variant="danger">{error}</Alert>}
-            <p className="text-muted">Use the Google account you were invited with.</p>
-            <div ref={button} style={{ minHeight: 44, colorScheme: 'light' }} />
-            {checking && <p className="mt-3" role="status">Signing in...</p>}
-            <p className="mt-4 small"><a href={`${process.env.PUBLIC_URL}/privacy.html`}>Privacy policy</a></p>
+        <Container component="main" maxWidth="xs" sx={{ py: { xs: 4, md: 8 } }}>
+            <Card>
+                <CardContent sx={{ p: 4, textAlign: 'center' }}>
+                    <Typography variant="h1" gutterBottom>Log in</Typography>
+                    <Typography color="text.secondary" sx={{ mb: 3 }}>Use the Google account you were invited with.</Typography>
+                    {error && <Alert severity="error" sx={{ mb: 3, textAlign: 'left' }}>{error}</Alert>}
+                    <Box ref={button} sx={{ minHeight: 44, display: 'flex', justifyContent: 'center', colorScheme: 'light' }} />
+                    {checking && <Typography role="status" sx={{ mt: 2 }}>Signing in...</Typography>}
+                    <Link href={`${process.env.PUBLIC_URL}/privacy.html`} variant="body2" sx={{ display: 'inline-block', mt: 3 }}>Privacy policy</Link>
+                </CardContent>
+            </Card>
         </Container>
     );
 };

@@ -1,57 +1,79 @@
 import { useSelector } from 'react-redux';
+import { Link, useLocation } from 'react-router-dom';
 import type { RootState } from '../store';
 import { logout } from '../auth';
 
-import Container from 'react-bootstrap/Container';
-import Nav from 'react-bootstrap/Nav';
-import Navbar from 'react-bootstrap/Navbar';
-import { LinkContainer } from 'react-router-bootstrap';
+import AppBar from '@mui/material/AppBar';
+import BottomNavigation from '@mui/material/BottomNavigation';
+import BottomNavigationAction from '@mui/material/BottomNavigationAction';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Paper from '@mui/material/Paper';
+import Toolbar from '@mui/material/Toolbar';
+import Typography from '@mui/material/Typography';
+import AddCircleOutline from '@mui/icons-material/AddCircleOutline';
+import EventRepeat from '@mui/icons-material/EventRepeat';
+import GroupOutlined from '@mui/icons-material/GroupOutlined';
+import NotificationsNone from '@mui/icons-material/NotificationsNone';
+import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 
+const PAGES = [
+  { path: '/manage', label: 'Schedules', icon: <EventRepeat /> },
+  { path: '/setup', label: 'New', icon: <AddCircleOutline /> },
+  { path: '/alerts', label: 'Alerts', icon: <NotificationsNone /> },
+  { path: '/settings', label: 'Settings', icon: <SettingsOutlined /> },
+];
+const USERS_PAGE = { path: '/users', label: 'Users', icon: <GroupOutlined /> };
+
+// A top bar, with the pages in it on computers and in a bottom menu on phones
 export const Header = () => {
   const user = useSelector((state: RootState) => state.user);
+  const { pathname } = useLocation();
+  const loggedIn = user.id > 0;
+  const pages = !loggedIn ? [] : user.is_admin ? [...PAGES, USERS_PAGE] : PAGES;
+  const current = pages.find(({ path }) => pathname.startsWith(path))?.path ?? false;
+
   return (
-    <Navbar expand="lg" className="bg-body-tertiary">
-      <Container fluid>
-        <Navbar.Brand><LinkContainer to="/"><Nav.Link>AutoMake</Nav.Link></LinkContainer></Navbar.Brand>
-        <Navbar.Toggle aria-controls="basic-navbar-nav" />
-        <Navbar.Collapse id="basic-navbar-nav">
-          <Nav className="me-auto">
-            <LinkContainer to="/home">
-              <Nav.Link>Home</Nav.Link>
-            </LinkContainer>
-            <LinkContainer to="/setup/schedule">
-              <Nav.Link>Set Up</Nav.Link>
-            </LinkContainer>
-            <LinkContainer to="/manage">
-              <Nav.Link >Manage</Nav.Link>
-            </LinkContainer>
-            <LinkContainer to="/alerts">
-              <Nav.Link >Alerts</Nav.Link>
-            </LinkContainer>
-            {user.id > 0 && (
-              <LinkContainer to="/settings">
-                <Nav.Link>Settings</Nav.Link>
-              </LinkContainer>
-            )}
-            {user.is_admin && (
-              <LinkContainer to="/users">
-                <Nav.Link>Users</Nav.Link>
-              </LinkContainer>
-            )}
-          </Nav>
-          {/* Add User Info to the Right */}
-          <Nav className="ms-auto">
-            {user.id > 0 ? (
-              <>
-                <Navbar.Text className="me-2">{user.username}</Navbar.Text>
-                <Nav.Link as="button" className="btn btn-link text-start" onClick={logout}>Log out</Nav.Link>
-              </>
-            ) : (
-              <Navbar.Text>Not logged in</Navbar.Text>
-            )}
-          </Nav>
-        </Navbar.Collapse>
-      </Container>
-    </Navbar>
+    <>
+      <AppBar position="sticky" color="inherit" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
+        <Toolbar sx={{ gap: 1 }}>
+          <Typography component={Link} to="/home" sx={{ fontWeight: 700, fontSize: '1.15rem', color: 'primary.main', textDecoration: 'none', mr: 2 }}>
+            AutoMake
+          </Typography>
+          <Box component="nav" aria-label="Pages" sx={{ display: { xs: 'none', md: 'flex' }, gap: 0.5 }}>
+            {pages.map(({ path, label, icon }) => (
+              <Button
+                key={path} component={Link} to={path} startIcon={icon}
+                color={current === path ? 'primary' : 'inherit'}
+                aria-current={current === path ? 'page' : undefined}
+              >
+                {label}
+              </Button>
+            ))}
+          </Box>
+          <Box sx={{ flexGrow: 1 }} />
+          {loggedIn ? (
+            <>
+              <Typography variant="body2" color="text.secondary" noWrap>{user.username}</Typography>
+              <Button color="inherit" onClick={logout}>Log out</Button>
+            </>
+          ) : (
+            <Button component={Link} to="/manage" variant="outlined">Log in</Button>
+          )}
+        </Toolbar>
+      </AppBar>
+      {loggedIn && (
+        <Paper
+          component="nav" aria-label="Pages" square elevation={8}
+          sx={{ display: { md: 'none' }, position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 'appBar', pb: 'env(safe-area-inset-bottom)' }}
+        >
+          <BottomNavigation showLabels value={current}>
+            {pages.map(({ path, label, icon }) => (
+              <BottomNavigationAction key={path} component={Link} to={path} value={path} label={label} icon={icon} sx={{ minWidth: 0, px: 0.5 }} />
+            ))}
+          </BottomNavigation>
+        </Paper>
+      )}
+    </>
   );
 };

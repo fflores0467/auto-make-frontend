@@ -1,46 +1,45 @@
-import { Features } from './Features';
-import { useEffect, useState } from 'react';
-import Card from 'react-bootstrap/Card';
-import Container from 'react-bootstrap/Container';
-import Row from 'react-bootstrap/Row';
-import Col from 'react-bootstrap/Col';
-import '../assets/css/home.css';
+import { Link } from 'react-router-dom';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Container from '@mui/material/Container';
+import Grid from '@mui/material/Grid';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
+import EventRepeat from '@mui/icons-material/EventRepeat';
+import NotificationsNone from '@mui/icons-material/NotificationsNone';
+import PriceCheck from '@mui/icons-material/PriceCheck';
 
+const STEPS = [
+    { icon: <EventRepeat color="primary" />, title: 'Pick your dates', text: 'Say when you want to stay and how often to check.' },
+    { icon: <PriceCheck color="primary" />, title: 'Set your price', text: "Enter the most you'd pay at each hotel." },
+    { icon: <NotificationsNone color="primary" />, title: 'Get a message', text: 'Your phone buzzes when a price drops to your limit.' },
+];
 
-const words = ['Welcome...', 'AutoMake'];
-
-export const Home = () => {
-
-    const [intro, setIntro] = useState('');
-    const [fade, setFade] = useState(true);
-
-    useEffect(() => {
-        words.forEach((word, index) => {
-            setTimeout(() => {
-                setIntro(word);
-                setFade(index !== words.length - 1); // Sets fade only if it's not the last word
-            }, index * 2000); // Adjusts display timing for each word
-        });
-    }, []);
-
-    return (
-        <Container fluid className='pt-3'>
-            <Card border={'dark'}>
-                <Card.Body>
-                    <Row className="justify-content-md-center">
-                        <Col className={`text-center ${fade ? 'fade-animation' : 'fade-in'}`} as="h1">
-                            {intro}
-                        </Col>
-                    </Row>
-                    {!fade && (
-                        <Row className="justify-content-md-center fade-in">
-                            <Col md={8}>
-                                <Features />
-                            </Col>
-                        </Row>
-                    )}
-                </Card.Body>
-            </Card>
-        </Container>
-    );
-};
+export const Home = () => (
+    <Container component="main" maxWidth="md" sx={{ py: { xs: 5, md: 10 } }}>
+        <Stack spacing={2} sx={{ alignItems: 'center', textAlign: 'center', mb: { xs: 5, md: 8 } }}>
+            <Typography variant="h1" sx={{ fontSize: { xs: '2rem', md: '3rem' } }}>Stop refreshing hotel prices</Typography>
+            <Typography color="text.secondary" sx={{ maxWidth: 480 }}>
+                AutoMake checks Universal Orlando hotels for you and messages your phone when the price is right.
+            </Typography>
+            <Stack direction="row" spacing={1.5} sx={{ pt: 1 }}>
+                <Button component={Link} to="/setup/schedule" variant="contained" size="large">New schedule</Button>
+                <Button component={Link} to="/manage" variant="outlined" size="large">My schedules</Button>
+            </Stack>
+        </Stack>
+        <Grid container spacing={2}>
+            {STEPS.map(({ icon, title, text }) => (
+                <Grid key={title} size={{ xs: 12, sm: 4 }}>
+                    <Card sx={{ height: '100%' }}>
+                        <CardContent>
+                            {icon}
+                            <Typography variant="h2" sx={{ mt: 1, mb: 0.5 }}>{title}</Typography>
+                            <Typography variant="body2" color="text.secondary">{text}</Typography>
+                        </CardContent>
+                    </Card>
+                </Grid>
+            ))}
+        </Grid>
+    </Container>
+);
