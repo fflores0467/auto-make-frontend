@@ -149,6 +149,13 @@ export const useJobSubmission = () => {
     return { submitJob, loading, error };
 };
 
+const fetchAlert = async (jobId: number): Promise<AlertSettings> => {
+    const { data } = await axios.get(`${baseUrl}/criteria`, { params: { id: jobId } });
+    return parseAlert(data.data?.criteria);
+};
+
+export const hasAlert = async (jobId: number) => (await fetchAlert(jobId)).on.length > 0;
+
 // Hook to read and save a job's alert
 export const useAlert = (jobId: number) => {
     const [alert, setAlert] = useState<AlertSettings | null>(null); // null until loaded
@@ -160,8 +167,8 @@ export const useAlert = (jobId: number) => {
 
     useEffect(() => {
         let current = true;
-        axios.get(`${baseUrl}/criteria`, { params: { id: jobId } })
-            .then(({ data }) => current && setAlert(parseAlert(data.data?.criteria)))
+        fetchAlert(jobId)
+            .then((found) => current && setAlert(found))
             .catch((err) => current && setError(describe(err)));
         return () => { current = false; };
     }, [jobId]);
