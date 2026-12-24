@@ -42,7 +42,7 @@ const makeDraft = (alert: AlertSettings, limits: boolean): Draft => {
     };
 };
 
-export const AlertForm: React.FC<{ job: Job; automation?: Automation }> = ({ job, automation }) => {
+export const AlertForm: React.FC<{ job: Job; automation?: Automation; onSaved: () => void }> = ({ job, automation, onSaved }) => {
     const { alert, saving, error, save } = useAlert(job.id);
     const [draft, setDraft] = useState<Draft | null>(null);
     const [changed, setChanged] = useState(false); // Since it was last saved
@@ -77,6 +77,7 @@ export const AlertForm: React.FC<{ job: Job; automation?: Automation }> = ({ job
         setMessage('');
         if (await save(next)) {
             setMessage(next.on.length > 0 ? 'Alert saved.' : 'Alert turned off.');
+            if (next.on.length > 0) onSaved();
         }
     };
 
