@@ -23,6 +23,10 @@ Any setting that starts with `REACT_APP_` ends up in the site, where everyone ca
 
 A merge to `main` builds the site. It goes live once someone approves the `github-pages` deployment in **Actions**.
 
+An open page keeps running the version it started with. So when someone comes back to it or goes to another page, `src/hooks/useUpdates.ts` checks for a newer version and reloads. It waits while a pop-up is open or something isn't saved.
+
+If you add a form, set `data-unsaved` on it while it has changes that aren't saved, like `src/Alerts/AlertForm.tsx` does. Otherwise a reload can lose them.
+
 ## Words used in the code
 
 | Word | What it means |

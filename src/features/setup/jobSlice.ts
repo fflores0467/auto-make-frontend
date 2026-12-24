@@ -4,41 +4,30 @@ import dayjs from 'dayjs';
 import { Job } from '../../constants/types';
 import { getLocalTodayDate } from '../../constants/utils'
 
-// Build start and end dates 
-const start_date: string = getLocalTodayDate()
-const end_date: string = dayjs().add(30, 'day').format('YYYY-MM-DD');
+// A new schedule that nobody has started on
+export const emptyJob: Job = {
+  name: '',
+  start_date: getLocalTodayDate(),
+  end_date: dayjs().add(30, 'day').format('YYYY-MM-DD'),
+  interval: 30,
+  time_unit: 'minutes',
+  specific_time: ':00',
+  automation_id: -1,
+  continuous: 0,
+  arguments: {}
+} as Job;
 
 // Create the slice
 const jobSlice = createSlice({
   name: 'job',
-  initialState: {
-    name: '',
-    start_date,
-    end_date,
-    interval: 30,
-    time_unit: 'minutes',
-    specific_time: ':00',
-    automation_id: -1,
-    continuous: 0,
-    arguments: {}
-  } as Job,
+  initialState: emptyJob,
   reducers: {
     // Reducer to set the job name
     setJob: (state, action: PayloadAction<Partial<Job>>) => {
       return { ...state, ...action.payload };
     },
     // Reducer to set the Job back to default state
-    clearJob: (state) => {
-      state.name = '';
-      state.start_date = start_date;
-      state.end_date = end_date;
-      state.interval = 30;
-      state.time_unit = 'minutes';
-      state.specific_time = ':00';
-      state.automation_id = -1;
-      state.continuous = 0;
-      state.arguments = {};
-    },
+    clearJob: () => emptyJob,
   }
 });
 

@@ -3,7 +3,7 @@ import axios from 'axios';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { setUnread } from '../features/messages/unreadSlice';
-import { takeOpenedLink } from '../openedLink';
+import { forgetOpenedLink, getOpenedLink } from '../openedLink';
 import { refreshDevice } from '../push';
 import type { AppDispatch, RootState } from '../store';
 
@@ -33,7 +33,11 @@ export const useMessages = () => {
 
     // A notification was tapped while the app wasn't running
     useEffect(() => {
-        takeOpenedLink().then((path) => path && navigate(path, { replace: true })).catch(() => { });
+        getOpenedLink().then((path) => {
+            if (!path) return;
+            navigate(path, { replace: true });
+            return forgetOpenedLink(); // Not before, or reloading for a new version could lose it
+        }).catch(() => { });
     }, [navigate]);
 
     // Sent by public/sw.js
@@ -41,8 +45,8 @@ export const useMessages = () => {
         const handleMessage = ({ data }: MessageEvent) => {
             if (data?.type === 'unread') dispatch(setUnread(data.unread));
             if (data?.type === 'open') {
-                takeOpenedLink().catch(() => { }); // Handled here, so don't open it again at the next start
                 navigate(data.path);
+                forgetOpenedLink().catch(() => { });
             }
         };
         navigator.serviceWorker?.addEventListener('message', handleMessage);

@@ -114,7 +114,7 @@ const UserList = () => {
                 </Card>
             )}
             <Card>
-                <CardContent component="form" onSubmit={handleAdd}>
+                <CardContent component="form" onSubmit={handleAdd} data-unsaved={username !== '' || email !== ''}>
                     <Typography variant="h2" gutterBottom>Invite someone</Typography>
                     <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                         They won't get an email from this. Send them the site's address yourself.

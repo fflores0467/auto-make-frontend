@@ -83,7 +83,7 @@ export const DeviceSettings = () => {
     });
 
     return (
-        <Card>
+        <Card data-unsaved={busy}>
             <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
                 <Typography variant="h2" gutterBottom>Notifications</Typography>
                 <Typography color="text.secondary" sx={{ mb: 2 }}>
