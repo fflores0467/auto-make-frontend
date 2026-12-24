@@ -18,7 +18,7 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { Loading } from '../components/Loading';
 import { ScheduleBox } from '../components/ScheduleBox';
-import { scheduleAnchor } from '../hooks/useLinkedSchedule';
+import { scheduleAnchor } from '../hooks/useLinked';
 import { DraftRule, isComplete, LimitFields, newRule, RuleFields, toDraft, toRule } from './RuleFields';
 
 type Draft = {

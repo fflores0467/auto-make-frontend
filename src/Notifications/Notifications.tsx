@@ -14,6 +14,7 @@ import { describeError } from '../auth';
 import { groupByDay } from '../constants/utils';
 import { Message } from '../constants/types';
 import { setUnread } from '../features/messages/unreadSlice';
+import { useLinkedMessage, useScrollToLinked } from '../hooks/useLinked';
 import { messagesUrl } from '../hooks/useMessages';
 import { getPushStatus } from '../push';
 import type { AppDispatch, RootState } from '../store';
@@ -32,6 +33,8 @@ export const Notifications = () => {
     const [error, setError] = useState('');
     const [confirming, setConfirming] = useState(false);
     const loaded = useRef(false);
+    const linked = useLinkedMessage();
+    useScrollToLinked(!!messages?.some(({ id }) => id === linked));
     const fresh = useRef(new Set<number>()); // New on this visit, even after they're marked as read
 
     const run = useCallback(async (action: () => Promise<void>) => {
@@ -66,11 +69,17 @@ export const Notifications = () => {
         });
     }, [unread, run, dispatch]);
 
-    const handleMore = () => run(async () => {
+    const handleMore = useCallback(() => run(async () => {
         const { data } = await axios.get(messagesUrl, { params: { before: messages!.at(-1)!.id } });
         setMessages([...messages!, ...data.data.messages]);
         setMore(data.data.more);
-    });
+    }), [messages, run]);
+
+    // An older notification can link further back than the first page
+    const isFurtherBack = more && linked !== null && !!messages && messages.at(-1)!.id > linked;
+    useEffect(() => {
+        if (isFurtherBack && !error) handleMore();
+    }, [isFurtherBack, error, handleMore]);
 
     const handleClear = () => run(async () => {
         await axios.delete(messagesUrl);
@@ -102,7 +111,7 @@ export const Notifications = () => {
                 {groupByDay(messages ?? []).map(([day, items]) => (
                     <Box key={day} component="section" aria-label={day}>
                         <Typography component="h2" variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>{day}</Typography>
-                        <Card>
+                        <Card sx={{ overflow: 'clip' }}> {/* Not hidden, which would ignore the space links leave for the top bar */}
                             <Stack divider={<Divider />}>
                                 {items.map((message) => <MessageItem key={message.id} message={message} isNew={fresh.current.has(message.id)} />)}
                             </Stack>
