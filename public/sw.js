@@ -34,14 +34,24 @@ self.addEventListener('push', (event) => {
     ]));
 });
 
+// Phones shut the app down in the background, and it can then start on its home page and miss our message.
+// So leave the link where src/openedLink.ts looks when the app starts
+const saveLink = async (path) => {
+    const cache = await caches.open('opened-link');
+    await cache.put(`${scope}opened-link`, new Response(JSON.stringify({ path, at: Date.now() })));
+};
+
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
     const { navigate, buttons } = event.notification.data;
     const url = buttons?.[event.action] ?? navigate; // The action is empty when someone taps the notification itself
     event.waitUntil((async () => {
-        const page = url.startsWith(scope) && (await openPages())[0];
+        if (!url.startsWith(scope)) return self.clients.openWindow(url);
+        const path = `/${url.slice(scope.length)}`;
+        await saveLink(path).catch(() => {});
+        const [page] = await openPages();
         if (page) {
-            page.postMessage({ type: 'open', path: `/${url.slice(scope.length)}` }); // Without a reload
+            page.postMessage({ type: 'open', path }); // Without a reload
             return page.focus();
         }
         return self.clients.openWindow(url);
