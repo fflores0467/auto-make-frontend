@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -8,6 +9,7 @@ import { useFetchAutomations, useFetchJobs } from '../hooks/apiHooks';
 import { sortJobs } from '../constants/utils';
 import { Loading } from '../components/Loading';
 import { Page } from '../components/Page';
+import { getPushStatus } from '../push';
 import { AlertForm } from './AlertForm';
 
 export const Alerts = () => {
@@ -34,6 +36,11 @@ export const Alerts = () => {
                 </Typography>
             ) : (
                 <Stack spacing={2}>
+                    {getPushStatus() !== 'on' && (
+                        <Alert severity="info" action={<Button component={RouterLink} to="/settings" color="inherit" size="small">Settings</Button>}>
+                            To get these on this device, turn on notifications.
+                        </Alert>
+                    )}
                     {sortJobs(jobs).map((job) => <AlertForm key={job.id} job={job} automation={automations.find(({ id }) => id === job.automation_id)} />)}
                 </Stack>
             )}

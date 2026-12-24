@@ -56,6 +56,18 @@ export type AlertRule = {
 
 export type AlertEvent = 'match' | 'success' | 'failure';
 
+// Something the person was told, in their history
+export type Message = {
+    id: number;
+    event: AlertEvent;
+    title: string;
+    body: string;
+    url: string | null;
+    url_title: string | null;
+    created_at: number;
+    read_at: number | null;
+};
+
 export type AlertSettings = {
     on: AlertEvent[]; // Empty when the alert is off
     match: 'any' | 'all';

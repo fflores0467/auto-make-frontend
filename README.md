@@ -1,6 +1,6 @@
 # AutoMake website
 
-AutoMake runs automations on a schedule and sends a message to your phone when something matters. This is its website, where people create schedules and choose their alerts. It's built with React, TypeScript, MUI and Vite, and hosted on GitHub Pages.
+AutoMake runs automations on a schedule and sends a message to your phone when something matters. This is its website, where people create schedules and choose their alerts. It can be installed as an app on phones and computers. It's built with React, TypeScript, MUI and Vite, and hosted on GitHub Pages.
 
 The API it uses isn't public, so you can run this on your own computer but you can't sign in without that API.
 
@@ -29,4 +29,6 @@ A merge to `main` builds the site. It goes live once someone approves the `githu
 |---|---|
 | Automation | Something AutoMake can do, such as checking hotel prices. The API lists them, with the settings that each one needs |
 | Job | A schedule: an automation, its settings, and when to run it |
+| Message | Something a person was told. The Notifications page lists them, and `public/sw.js` shows them as notifications |
+| Device | A browser that gets someone's notifications. `src/push.ts` looks after this one |
 | Criteria | A schedule's alert, which says when to send a message |
