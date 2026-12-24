@@ -125,6 +125,14 @@ export const parseAutomationParameters = (parameters: string | undefined): Recor
     }
 }
 
+// Blank settings for a new schedule. Checkboxes start unticked
+export const getDefaultArguments = (parameters: Record<string, string>): Record<string, string> =>
+    Object.fromEntries(Object.entries(parameters).map(([key, type]) => [key, type === 'checkbox' ? 'no' : '']));
+
+// The value to save when a form field changes
+export const getFieldValue = (field: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement): string =>
+    field instanceof HTMLInputElement && field.type === 'checkbox' ? (field.checked ? 'yes' : 'no') : field.value;
+
 // The things an automation can send alerts about, e.g. hotel names. Empty if it doesn't support alerts
 export const parseAlertOptions = (criteria: string | null | undefined): string[] => {
     try {
