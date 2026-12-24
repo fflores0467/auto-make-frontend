@@ -29,6 +29,6 @@ A merge to `main` builds the site. It goes live once someone approves the `githu
 |---|---|
 | Automation | Something AutoMake can do, such as checking hotel prices. The API lists them, with the settings that each one needs |
 | Job | A schedule: an automation, its settings, and when to run it |
-| Message | Something a person was told. The Notifications page lists them, and `public/sw.js` shows them as notifications |
+| Message | Something a person was told. The Notifications page lists them, and `public/sw.js` shows them as notifications. Both link to the schedule and its alert, using the addresses in `src/hooks/useLinkedSchedule.ts` |
 | Device | A browser that gets someone's notifications. `src/push.ts` looks after this one |
 | Criteria | A schedule's alert, which says when to send a message |

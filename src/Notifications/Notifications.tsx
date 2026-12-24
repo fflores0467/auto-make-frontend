@@ -6,16 +6,13 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
-import CardContent from '@mui/material/CardContent';
-import Chip from '@mui/material/Chip';
+import Divider from '@mui/material/Divider';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import CheckCircleOutline from '@mui/icons-material/CheckCircleOutline';
-import ErrorOutline from '@mui/icons-material/ErrorOutline';
-import NotificationsActiveOutlined from '@mui/icons-material/NotificationsActiveOutlined';
 import { describeError } from '../auth';
-import { AlertEvent, Message } from '../constants/types';
+import { groupByDay } from '../constants/utils';
+import { Message } from '../constants/types';
 import { setUnread } from '../features/messages/unreadSlice';
 import { messagesUrl } from '../hooks/useMessages';
 import { getPushStatus } from '../push';
@@ -23,14 +20,7 @@ import type { AppDispatch, RootState } from '../store';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Loading } from '../components/Loading';
 import { Page } from '../components/Page';
-
-const ICONS: Record<AlertEvent, React.ReactNode> = {
-    match: <NotificationsActiveOutlined color="primary" />,
-    success: <CheckCircleOutline color="action" />,
-    failure: <ErrorOutline color="error" />,
-};
-
-const formatTime = (time: number) => new Date(time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+import { MessageItem } from './MessageItem';
 
 // Every message the person was sent, newest first
 export const Notifications = () => {
@@ -96,7 +86,7 @@ export const Notifications = () => {
             description="Everything your schedules have told you. The newest 200 are kept."
             action={!!messages?.length && <Button color="error" disabled={busy} onClick={() => setConfirming(true)}>Clear</Button>}
         >
-            <Stack spacing={2}>
+            <Stack spacing={3}>
                 {getPushStatus() !== 'on' && (
                     <Alert severity="info" action={<Button component={RouterLink} to="/settings" color="inherit" size="small">Settings</Button>}>
                         Notifications are off on this device.
@@ -109,27 +99,15 @@ export const Notifications = () => {
                         Nothing yet. <Link component={RouterLink} to="/alerts">Choose what to hear about</Link>.
                     </Typography>
                 )}
-                {messages?.map((message) => (
-                    <Card key={message.id} component="article">
-                        <CardContent sx={{ display: 'flex', gap: 1.5 }}>
-                            <Box aria-hidden sx={{ flexShrink: 0 }}>{ICONS[message.event]}</Box>
-                            <Box sx={{ minWidth: 0, flexGrow: 1 }}>
-                                <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', justifyContent: 'space-between' }}>
-                                    <Typography component="h2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{message.title}</Typography>
-                                    {fresh.current.has(message.id) && <Chip size="small" color="primary" label="New" />}
-                                </Stack>
-                                <Typography component="time" dateTime={new Date(message.created_at).toISOString()} variant="body2" color="text.secondary">
-                                    {formatTime(message.created_at)}
-                                </Typography>
-                                <Typography variant="body2" sx={{ mt: 1, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{message.body}</Typography>
-                                {message.url && (
-                                    <Button href={message.url} target="_blank" rel="noreferrer" size="small" sx={{ mt: 1, ml: -0.5 }}>
-                                        {message.url_title ?? 'Open link'}
-                                    </Button>
-                                )}
-                            </Box>
-                        </CardContent>
-                    </Card>
+                {groupByDay(messages ?? []).map(([day, items]) => (
+                    <Box key={day} component="section" aria-label={day}>
+                        <Typography component="h2" variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>{day}</Typography>
+                        <Card>
+                            <Stack divider={<Divider />}>
+                                {items.map((message) => <MessageItem key={message.id} message={message} isNew={fresh.current.has(message.id)} />)}
+                            </Stack>
+                        </Card>
+                    </Box>
                 ))}
                 {more && <Button disabled={busy} onClick={handleMore}>Show older</Button>}
             </Stack>

@@ -57,6 +57,7 @@ export type AlertEvent = 'match' | 'success' | 'failure';
 // Something the person was told, in their history
 export type Message = {
     id: number;
+    job_id: number | null; // Null once the schedule is deleted
     event: AlertEvent;
     title: string;
     body: string;
