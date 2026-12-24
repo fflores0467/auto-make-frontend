@@ -7,18 +7,19 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
-import { describePushError, PushHelp } from '../components/PushHelp';
+import { describePushError, PushHelp } from './PushHelp';
 import { getPushStatus, turnOn } from '../push';
 
 type TurnOnDialogProps = {
     open: boolean;
+    done: string; // What they just did, which comes first in the text
     onDone: () => void;
     onClose: () => void;
 };
 
-// Offers to turn on notifications after someone saves an alert that none of their devices would get.
+// Offers to turn on notifications when there's an alert that none of someone's devices would get.
 // It comes before the browser's own question, because saying no to that one is hard to undo
-export const TurnOnDialog: React.FC<TurnOnDialogProps> = ({ open, onDone, onClose }) => {
+export const TurnOnDialog: React.FC<TurnOnDialogProps> = ({ open, done, onDone, onClose }) => {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const status = getPushStatus();
@@ -43,8 +44,8 @@ export const TurnOnDialog: React.FC<TurnOnDialogProps> = ({ open, onDone, onClos
             <DialogContent>
                 <Stack spacing={2}>
                     <DialogContentText id="turn-on-text">
-                        Your alert is saved, but none of your devices get notifications yet.
-                        {canTurnOn && ' Turn them on to get it here, even when AutoMake is closed.'}
+                        {done}, but none of your devices get notifications yet.
+                        {canTurnOn && ' Turn them on to get alerts here, even when AutoMake is closed.'}
                     </DialogContentText>
                     <PushHelp status={status} />
                     {error && <Alert severity="error">{error}</Alert>}

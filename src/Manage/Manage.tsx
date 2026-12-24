@@ -8,8 +8,9 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Add from '@mui/icons-material/Add';
 import { Job } from '../constants/types';
-import { useDeleteJob, useFetchAutomations, useFetchJobs } from '../hooks/apiHooks';
+import { hasAlert, useDeleteJob, useFetchAutomations, useFetchJobs } from '../hooks/apiHooks';
 import { useScrollToLinked } from '../hooks/useLinked';
+import { useTurnOnPrompt } from '../hooks/useTurnOnPrompt';
 import { sortJobs } from '../constants/utils';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Loading } from '../components/Loading';
@@ -27,10 +28,19 @@ export const Manage = () => {
     const [editing, setEditing] = useState<Job | null>(null);
     const [removing, setRemoving] = useState<Job | null>(null);
     const [notice, setNotice] = useState('');
+    const { ask, prompt } = useTurnOnPrompt(setNotice);
 
     const error = jobsError || automationsError;
     const isFirstLoad = (jobsLoading && jobs.length === 0) || automationsLoading;
     useScrollToLinked(!isFirstLoad);
+
+    const handleSaved = async (job: Job) => {
+        setNotice('Schedule saved');
+        setEditing(null);
+        refetch();
+        // Saving starts a stopped schedule again, so its alert matters again too
+        if (!job.active && await hasAlert(job.id).catch(() => false)) ask('Your schedule is on again');
+    };
 
     const handleDelete = async () => {
         if (removing && await deleteJob(removing.id)) {
@@ -77,11 +87,7 @@ export const Manage = () => {
                     job={editing}
                     automations={automations}
                     onClose={() => setEditing(null)}
-                    onSaved={() => {
-                        setNotice('Schedule saved');
-                        setEditing(null);
-                        refetch();
-                    }}
+                    onSaved={() => handleSaved(editing)}
                 />
             )}
             <ConfirmDialog
@@ -94,6 +100,7 @@ export const Manage = () => {
                 onConfirm={handleDelete}
                 onClose={() => setRemoving(null)}
             />
+            {prompt}
             <Notice message={notice} onClose={() => setNotice('')} />
         </Page>
     );
