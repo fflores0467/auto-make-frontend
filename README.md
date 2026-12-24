@@ -1,17 +1,32 @@
-# Verbage
-Schedule - Details that entail a name, start date, end date, timings, and an automation to run.
-Automation - Pre-made automation hosted on Python which will include dynamic parameters, based off the automation.
-Automation Schedule (Job) - The creation of a schedule which will run an automation based off the timings. This is known as a Job.
+# AutoMake website
 
-# Getting started
+AutoMake runs automations on a schedule and sends a message to your phone when something matters. This is its website, where people create schedules and choose their alerts. It's built with React, TypeScript, MUI and Vite, and hosted on GitHub Pages.
 
-Built with [Vite](https://vite.dev). Needs Node 22.12 or newer.
+The API it uses isn't public, so you can run this on your own computer but you can't sign in without that API.
 
-1. Copy `.env.example` to `.env` and set `REACT_APP_API_BASE_URL` to the API's address.
-2. Run `npm install`.
+## Run it
+
+You need Node 22.12 or newer.
+
+1. Copy `.env.example` to `.env`, and set `REACT_APP_API_BASE_URL` to the API's address, such as `http://localhost:8080`.
+2. Run `npm ci`.
 
 | Command | What it does |
 |---|---|
-| `npm start` | Runs the site at http://localhost:3000/auto-make-frontend/ and updates as you edit |
+| `npm start` | Runs the site at http://localhost:3000/auto-make-frontend/ and updates it as you edit |
 | `npm run build` | Checks types, then builds the site into `build` |
-| `npm run preview` | Serves the finished build locally |
+| `npm run preview` | Shows the finished build at the same address |
+
+Any setting that starts with `REACT_APP_` ends up in the site, where everyone can read it. Never put a secret in one.
+
+## Publish it
+
+A merge to `main` builds the site. It goes live once someone approves the `github-pages` deployment in **Actions**.
+
+## Words used in the code
+
+| Word | What it means |
+|---|---|
+| Automation | Something AutoMake can do, such as checking hotel prices. The API lists them, with the settings that each one needs |
+| Job | A schedule: an automation, its settings, and when to run it |
+| Criteria | A schedule's alert, which says when to send a message |
