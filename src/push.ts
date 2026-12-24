@@ -83,6 +83,13 @@ export const fetchDevices = async (): Promise<Devices> => (await axios.get(url))
 export const removeDevice = async (id: number): Promise<Devices> => (await axios.delete(url, { params: { id } })).data.data;
 export const sendTest = async (): Promise<number> => (await axios.post(`${url}/test`)).data.data.sent;
 
+// Whether an alert would reach none of this person's devices. If only this one is off, they may want it that way
+export const reachesNobody = async () => {
+    if (getPushStatus() === 'on') return false;
+    const { devices } = await fetchDevices();
+    return !devices.some(({ id }) => id !== getDeviceId());
+};
+
 // Call this straight from a click. Browsers ignore the question otherwise
 export const turnOn = async (): Promise<Devices | null> => {
     if (await Notification.requestPermission() !== 'granted') return null;

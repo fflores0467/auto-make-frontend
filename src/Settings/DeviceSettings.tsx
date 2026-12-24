@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { describeError } from '../auth';
 import { useInstall } from '../install';
-import { Device, fetchDevices, getDeviceId, getPushStatus, PushStatus, refreshDevice, removeDevice, sendTest, turnOff, turnOn } from '../push';
+import { Device, fetchDevices, getDeviceId, getPushStatus, refreshDevice, removeDevice, sendTest, turnOff, turnOn } from '../push';
 
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -11,23 +11,7 @@ import CardContent from '@mui/material/CardContent';
 import Divider from '@mui/material/Divider';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-
-// Why this device can't turn them on, and what to do about it
-const HELP: Partial<Record<PushStatus, React.ReactNode>> = {
-    'install-first': (
-        <>
-            On an iPhone or iPad, add AutoMake to your Home Screen first. You need iOS 16.4 or newer.
-            <Box component="ol" sx={{ pl: 2.5, my: 1 }}>
-                <li>Open this page in Safari.</li>
-                <li>Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</li>
-                <li>Open AutoMake from its new icon and sign in.</li>
-                <li>Come back to Settings and turn on notifications.</li>
-            </Box>
-        </>
-    ),
-    blocked: "Your browser is blocking notifications from AutoMake. Allow them in the browser's settings for this site, then reload the page.",
-    unsupported: "This browser can't show notifications. Try Chrome, Edge or Firefox.",
-};
+import { describePushError, PushHelp } from '../components/PushHelp';
 
 // Which phones and computers get this person's notifications
 export const DeviceSettings = () => {
@@ -52,8 +36,7 @@ export const DeviceSettings = () => {
             setMessage(await action());
         } catch (err) {
             console.error(err);
-            setError(err instanceof DOMException ? "Your browser couldn't turn on notifications. Check that they're allowed, then try again."
-                : err instanceof Error && !('isAxiosError' in err) ? err.message : describeError(err));
+            setError(describePushError(err));
         } finally {
             setStatus(getPushStatus());
             setBusy(false);
@@ -90,7 +73,7 @@ export const DeviceSettings = () => {
                     Turn them on for each phone and computer that should get your alerts. They arrive even when AutoMake is closed.
                 </Typography>
                 <Stack spacing={2}>
-                    {HELP[status] && <Alert severity={status === 'blocked' ? 'warning' : 'info'}>{HELP[status]}</Alert>}
+                    <PushHelp status={status} />
                     {!!devices?.length && (
                         <Stack component="ul" divider={<Divider component="li" aria-hidden />} sx={{ listStyle: 'none', p: 0, m: 0 }}>
                             {devices.map(({ id, name, created_at }) => {
