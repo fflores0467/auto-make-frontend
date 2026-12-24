@@ -3,7 +3,7 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { User } from '../../constants/types';
 
 // An id below 0 means nobody is signed in, or we don't know who yet
-export const loggedOutUser: User = { id: -1, username: '', email: null, is_admin: false, pushover: null, device: null };
+export const loggedOutUser: User = { id: -1, username: '', email: null, is_admin: false };
 
 // Create the slice
 const userSlice = createSlice({

@@ -21,8 +21,8 @@ import Tune from '@mui/icons-material/Tune';
 
 const PAGES = [
   { path: '/manage', label: 'Schedules', icon: <EventRepeat /> },
-  { path: '/setup', label: 'New', icon: <AddCircleOutline /> },
   { path: '/alerts', label: 'Alerts', icon: <Tune /> },
+  { path: '/setup', label: 'New', icon: <AddCircleOutline /> },
   { path: '/notifications', label: 'Notifications', icon: <NotificationsNone /> },
   { path: '/settings', label: 'Settings', icon: <SettingsOutlined /> },
 ];
