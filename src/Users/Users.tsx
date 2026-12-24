@@ -30,10 +30,12 @@ const url = `${import.meta.env.REACT_APP_API_BASE_URL}/users`;
 export const Users = () => {
     const user = useSelector((state: RootState) => state.user);
     if (!user.is_admin) {
-        return <Page title="Users"><Alert severity="warning">Only the owner can manage users.</Alert></Page>;
+        return <Page title="Users" back={BACK}><Alert severity="warning">Only the owner can manage users.</Alert></Page>;
     }
     return <UserList />;
 };
+
+const BACK = { to: '/settings', label: 'Settings' };
 
 const statusOf = (person: Person) => person.is_admin ? 'Owner' : person.signed_in ? 'Active' : person.email ? 'Invited' : "Can't sign in";
 
@@ -83,7 +85,7 @@ const UserList = () => {
     const dialogOpen = !!changing || !!removing;
 
     return (
-        <Page title="Users" description="Only these people can sign in. Everyone sees only their own schedules.">
+        <Page title="Users" back={BACK} description="Only these people can sign in. Everyone sees only their own schedules.">
             {(loadError || (error && !dialogOpen)) && <Alert severity="error" sx={{ mb: 2 }}>{error || loadError}</Alert>}
             {loading && people.length === 0 ? <Loading /> : (
                 <Card sx={{ mb: 3 }}>
