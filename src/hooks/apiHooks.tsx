@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Job, Automation, AlertCriteria } from "../constants/types";
 import axios from "axios";
-const baseUrl = process.env.REACT_APP_API_BASE_URL;
+const baseUrl = import.meta.env.REACT_APP_API_BASE_URL;
 
 // Generic data fetching hook
 export const useFetchData = <T,>(url: string) => {

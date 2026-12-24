@@ -25,7 +25,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Loading } from '../components/Loading';
 import { Page } from '../components/Page';
 
-const url = `${process.env.REACT_APP_API_BASE_URL}/users`;
+const url = `${import.meta.env.REACT_APP_API_BASE_URL}/users`;
 
 export const Users = () => {
     const user = useSelector((state: RootState) => state.user);

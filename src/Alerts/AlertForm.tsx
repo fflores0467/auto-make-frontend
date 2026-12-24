@@ -68,6 +68,9 @@ export const AlertForm: React.FC<{ job: Job; options: string[] }> = ({ job, opti
                     <Typography color="text.secondary">Alerts aren't available for this automation yet.</Typography>
                 ) : criteria ? (
                     <>
+                        <Typography variant="body2" sx={{ mb: 2 }}>
+                            Enter the most you'd pay. You'll get a message when a price is at or below it.
+                        </Typography>
                         <Grid container spacing={2}>
                             {options.map((name) => {
                                 const bad = !!prices[name] && !isValid(prices[name]);

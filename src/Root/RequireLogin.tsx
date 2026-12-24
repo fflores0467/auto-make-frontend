@@ -58,7 +58,7 @@ const SignIn = () => {
                     {error && <Alert severity="error" sx={{ mb: 3, textAlign: 'left' }}>{error}</Alert>}
                     <Box ref={button} sx={{ minHeight: 44, display: 'flex', justifyContent: 'center', colorScheme: 'light' }} />
                     {checking && <Typography role="status" sx={{ mt: 2 }}>Signing in...</Typography>}
-                    <Link href={`${process.env.PUBLIC_URL}/privacy.html`} variant="body2" sx={{ display: 'inline-block', mt: 3 }}>Privacy policy</Link>
+                    <Link href={`${import.meta.env.BASE_URL}privacy.html`} variant="body2" sx={{ display: 'inline-block', mt: 3 }}>Privacy policy</Link>
                 </CardContent>
             </Card>
         </Container>
