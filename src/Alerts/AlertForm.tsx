@@ -6,7 +6,6 @@ import { formatDate, formatLabel, formatValue, NO_ALERT, parseAlertFields, parse
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
@@ -18,6 +17,8 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { Loading } from '../components/Loading';
+import { ScheduleBox } from '../components/ScheduleBox';
+import { scheduleAnchor } from '../hooks/useLinkedSchedule';
 import { DraftRule, isComplete, LimitFields, newRule, RuleFields, toDraft, toRule } from './RuleFields';
 
 type Draft = {
@@ -156,7 +157,7 @@ export const AlertForm: React.FC<{ job: Job; automation?: Automation }> = ({ job
     const details = Object.entries(parseJobArguments(job.arguments)).map(([key, value]) => `${formatLabel(key)}: ${formatValue(value)}`).join(' \u00b7 ');
 
     return (
-        <Card id={`schedule-${job.id}`} sx={{ scrollMarginTop: 80 }}>
+        <ScheduleBox id={job.id}>
             <CardContent component="form" noValidate onSubmit={handleSubmit}>
                 <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <Typography variant="h2" sx={{ overflowWrap: 'anywhere' }}>{job.name}</Typography>
@@ -168,13 +169,13 @@ export const AlertForm: React.FC<{ job: Job; automation?: Automation }> = ({ job
                 {!job.active && (
                     <Alert severity="warning" sx={{ mb: 2 }}>
                         This schedule has stopped, so it won't send alerts. To restart it, edit and save it in{' '}
-                        <Link component={RouterLink} to="/manage" color="inherit">My schedules</Link>.
+                        <Link component={RouterLink} to={`/manage#${scheduleAnchor(job.id)}`} color="inherit">My schedules</Link>.
                     </Alert>
                 )}
                 {renderForm()}
                 {message && <Alert severity="success" role="status" sx={{ mt: 2 }}>{message}</Alert>}
                 {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
             </CardContent>
-        </Card>
+        </ScheduleBox>
     );
 };

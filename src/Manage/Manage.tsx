@@ -9,6 +9,7 @@ import Typography from '@mui/material/Typography';
 import Add from '@mui/icons-material/Add';
 import { Job } from '../constants/types';
 import { useDeleteJob, useFetchAutomations, useFetchJobs } from '../hooks/apiHooks';
+import { useScrollToLinked } from '../hooks/useLinkedSchedule';
 import { sortJobs } from '../constants/utils';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Loading } from '../components/Loading';
@@ -29,6 +30,7 @@ export const Manage = () => {
 
     const error = jobsError || automationsError;
     const isFirstLoad = (jobsLoading && jobs.length === 0) || automationsLoading;
+    useScrollToLinked(!isFirstLoad);
 
     const handleDelete = async () => {
         if (removing && await deleteJob(removing.id)) {

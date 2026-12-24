@@ -34,7 +34,7 @@ export const useMessages = () => {
     useEffect(() => {
         const handleMessage = ({ data }: MessageEvent) => {
             if (data?.type === 'unread') dispatch(setUnread(data.unread));
-            if (data?.type === 'open-history') navigate('/notifications');
+            if (data?.type === 'open') navigate(data.path);
         };
         navigator.serviceWorker?.addEventListener('message', handleMessage);
         return () => navigator.serviceWorker?.removeEventListener('message', handleMessage);

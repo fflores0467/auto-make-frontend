@@ -1,11 +1,11 @@
-import { useEffect } from 'react';
-import { Link as RouterLink, useLocation } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useFetchAutomations, useFetchJobs } from '../hooks/apiHooks';
+import { useScrollToLinked } from '../hooks/useLinkedSchedule';
 import { sortJobs } from '../constants/utils';
 import { Loading } from '../components/Loading';
 import { Page } from '../components/Page';
@@ -15,14 +15,10 @@ import { AlertForm } from './AlertForm';
 export const Alerts = () => {
     const { data: jobs, loading: jobsLoading, error: jobsError } = useFetchJobs();
     const { data: automations, loading: automationsLoading, error: automationsError } = useFetchAutomations();
-    const { hash } = useLocation();
     const loading = jobsLoading || automationsLoading;
     const error = jobsError || automationsError;
 
-    // Links from a schedule go straight to its alert
-    useEffect(() => {
-        if (!loading && hash) document.getElementById(hash.slice(1))?.scrollIntoView();
-    }, [loading, hash]);
+    useScrollToLinked(!loading);
 
     return (
         <Page title="Alerts" description="Choose what each schedule should message you about.">

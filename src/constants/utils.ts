@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
-import { AlertField, AlertRule, AlertSettings, Job } from './types';
+import { AlertField, AlertRule, AlertSettings, Job, Message } from './types';
 
 // Extend dayjs with customParseFormat for parsing specific date formats
 dayjs.extend(customParseFormat);
@@ -30,7 +30,7 @@ function isDate(input: string): boolean {
 }
 
 // Function to find error fields in an object
-export const findErrorFields = (obj: Record<string, any>) => {
+const findErrorFields = (obj: Record<string, any>) => {
     const timeUnits = [
         { unit: "minutes", regex: /^:\d{2}$/ },
         { unit: "hours", regex: /^(?:\d{2}:\d{2}:\d{2}|:\d{2})$/ },
@@ -152,6 +152,31 @@ export const formatValue = (value: unknown): string => {
     const text = String(value ?? '');
     if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return formatDate(text);
     return text === 'yes' ? 'Yes' : text === 'no' ? 'No' : text;
+};
+
+// Messages under "Today", "Yesterday" or their date, in the order they came
+export const groupByDay = (messages: Message[]): [day: string, messages: Message[]][] => {
+    const today = dayjs().startOf('day');
+    const groups = new Map<string, Message[]>();
+    messages.forEach((message) => {
+        const time = dayjs(message.created_at);
+        const day = time.isSame(today, 'day') ? 'Today'
+            : time.isSame(today.subtract(1, 'day'), 'day') ? 'Yesterday'
+                : time.format(time.isSame(today, 'year') ? 'dddd, MMM D' : 'MMM D, YYYY');
+        groups.set(day, [...(groups.get(day) ?? []), message]);
+    });
+    return [...groups];
+};
+
+// Splits a message's text, which the worker writes as what it found, an empty line, then what happens next.
+// Findings such as "Hard Rock Hotel: $289" become a name and a value
+export const parseBody = ({ body, event }: Message): { found: [name: string, value: string | null][]; note: string } => {
+    const [first, ...rest] = body.split('\n\n');
+    const found = first.split('\n').map((line): [string, string | null] => {
+        const at = event === 'failure' ? -1 : line.lastIndexOf(': ');
+        return at < 1 ? [line, null] : [line.slice(0, at), line.slice(at + 2)];
+    });
+    return { found, note: rest.join('\n') };
 };
 
 // Running schedules first, then the newest

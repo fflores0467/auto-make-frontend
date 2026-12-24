@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import Button from '@mui/material/Button';
-import Card from '@mui/material/Card';
 import CardActions from '@mui/material/CardActions';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
@@ -9,10 +8,12 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import EditOutlined from '@mui/icons-material/EditOutlined';
-import NotificationsNone from '@mui/icons-material/NotificationsNone';
+import Tune from '@mui/icons-material/Tune';
 import { Job } from '../constants/types';
 import { describeEnd, describeFrequency, formatDate, formatLabel, formatValue, getLocalTodayDate, parseJobArguments } from '../constants/utils';
 import { Details } from '../components/Details';
+import { ScheduleBox } from '../components/ScheduleBox';
+import { scheduleAnchor } from '../hooks/useLinkedSchedule';
 
 type ScheduleCardProps = {
     job: Job;
@@ -25,7 +26,7 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({ job, automationName,
     const status = !job.active ? 'Stopped' : job.start_date.slice(0, 10) > getLocalTodayDate() ? `Starts ${formatDate(job.start_date)}` : 'Running';
 
     return (
-        <Card>
+        <ScheduleBox id={job.id}>
             <CardContent>
                 <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <Typography variant="h2" sx={{ overflowWrap: 'anywhere' }}>{job.name}</Typography>
@@ -37,9 +38,9 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({ job, automationName,
             </CardContent>
             <CardActions sx={{ px: 1.5, pb: 1.5 }}>
                 <Button size="small" startIcon={<EditOutlined />} onClick={onEdit}>Edit</Button>
-                <Button size="small" startIcon={<NotificationsNone />} component={Link} to={`/alerts#schedule-${job.id}`}>Alert</Button>
+                <Button size="small" startIcon={<Tune />} component={Link} to={`/alerts#${scheduleAnchor(job.id)}`}>Alert</Button>
                 <Button size="small" color="error" startIcon={<DeleteOutline />} onClick={onDelete} sx={{ ml: 'auto !important' }}>Delete</Button>
             </CardActions>
-        </Card>
+        </ScheduleBox>
     );
 };
