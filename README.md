@@ -27,6 +27,8 @@ An open page keeps running the version it started with. So when someone comes ba
 
 If you add a form, set `data-unsaved` on it while it has changes that aren't saved, like `src/Alerts/AlertForm.tsx` does. Otherwise a reload can lose them.
 
+A page can also stay open for days. If something depends on today's date, get it from `src/hooks/useToday.ts`, which moves on at midnight.
+
 ## Words used in the code
 
 | Word | What it means |
