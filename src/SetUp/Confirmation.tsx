@@ -23,7 +23,7 @@ export const Confirmation = () => {
             <Stack spacing={1.5} sx={{ alignItems: 'center', textAlign: 'center', py: 3 }}>
                 <CheckCircleOutline color="primary" sx={{ fontSize: 56 }} />
                 <Typography variant="h2">Schedule created</Typography>
-                <Typography color="text.secondary">One thing left: set up its alert, or you won't get any messages.</Typography>
+                <Typography color="text.secondary">You'll get a message if it stops working. One thing left: choose what else to hear about.</Typography>
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ pt: 1 }}>
                     <Button component={Link} to="/alerts" variant="contained">Set an alert</Button>
                     <Button component={Link} to="/manage">See my schedules</Button>

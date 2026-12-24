@@ -1,49 +1,156 @@
 import React, { FormEvent, useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
-import { AlertCriteria, Job } from '../constants/types';
+import { AlertEvent, AlertSettings, Automation, Job } from '../constants/types';
 import { useAlert } from '../hooks/apiHooks';
-import { formatDate, formatLabel, formatValue, parseJobArguments } from '../constants/utils';
+import { formatDate, formatLabel, formatValue, NO_ALERT, parseAlertFields, parseJobArguments } from '../constants/utils';
 import Alert from '@mui/material/Alert';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
+import Checkbox from '@mui/material/Checkbox';
 import Chip from '@mui/material/Chip';
-import Grid from '@mui/material/Grid';
-import InputAdornment from '@mui/material/InputAdornment';
+import FormControlLabel from '@mui/material/FormControlLabel';
+import FormGroup from '@mui/material/FormGroup';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
+import ToggleButton from '@mui/material/ToggleButton';
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { Loading } from '../components/Loading';
+import { DraftRule, isComplete, LimitFields, newRule, RuleFields, toDraft, toRule } from './RuleFields';
 
-const isValid = (price: string) => /^[1-9]\d*$/.test(price);
+type Draft = {
+    on: AlertEvent[];
+    match: 'any' | 'all';
+    simple: boolean; // One box per field instead of custom conditions
+    limits: Record<string, string>;
+    rules: DraftRule[];
+};
 
-export const AlertForm: React.FC<{ job: Job; options: string[] }> = ({ job, options }) => {
-    const { criteria, saving, error, save } = useAlert(job.id);
-    const [prices, setPrices] = useState<Record<string, string>>({}); // As typed, by hotel name
+const makeDraft = (alert: AlertSettings, limits: boolean): Draft => {
+    const names = alert.rules.map(({ field }) => field);
+    // Boxes can only show one "at most" per field, where any of them counts
+    const fits = alert.match === 'any' && alert.rules.every(({ op }) => op === '<=') && new Set(names).size === names.length;
+    return {
+        on: alert.on,
+        match: alert.match,
+        simple: limits && fits,
+        limits: fits ? Object.fromEntries(alert.rules.map(({ field, value }) => [field, String(value)])) : {},
+        rules: alert.rules.map(toDraft),
+    };
+};
+
+export const AlertForm: React.FC<{ job: Job; automation?: Automation }> = ({ job, automation }) => {
+    const { alert, saving, error, save } = useAlert(job.id);
+    const [draft, setDraft] = useState<Draft | null>(null);
     const [message, setMessage] = useState('');
+    const available = parseAlertFields(automation?.criteria);
+    const fields = available?.fields ?? [];
+    const hasLimits = !!available?.limits;
 
     // Show the saved alert once it loads, and again after each save
     useEffect(() => {
-        if (criteria) {
-            setPrices(Object.fromEntries(Object.entries(criteria).map(([name, price]) => [name, String(price)])));
-        }
-    }, [criteria]);
+        if (alert) setDraft(makeDraft(alert, hasLimits));
+    }, [alert, hasLimits]);
 
-    const entered = Object.entries(prices).filter(([, price]) => price !== '');
-    const invalid = entered.some(([, price]) => !isValid(price));
-    const isOn = criteria !== null && Object.keys(criteria).length > 0;
+    const change = (changes: Partial<Draft>) => {
+        setMessage('');
+        setDraft((last) => last && { ...last, ...changes });
+    };
 
-    const handleSave = async (next: AlertCriteria) => {
+    const isOn = !!alert && alert.on.length > 0;
+    const wants = (event: AlertEvent) => !!draft?.on.includes(event);
+    const limitRules = (limits: Record<string, string>): DraftRule[] =>
+        Object.entries(limits).filter(([, value]) => value !== '').map(([field, value]) => ({ field, op: '<=', value }));
+
+    // Conditions only count while "It finds a match" is ticked
+    const rules = !draft || !wants('match') ? [] : draft.simple ? limitRules(draft.limits) : draft.rules;
+    const ready = !!draft && draft.on.length > 0 && (!wants('match') || rules.length > 0) && rules.every((rule) => isComplete(rule, fields));
+
+    const handleSave = async (next: AlertSettings) => {
         setMessage('');
         if (await save(next)) {
-            setMessage(Object.keys(next).length > 0 ? 'Alert saved.' : 'Alert turned off.');
+            setMessage(next.on.length > 0 ? 'Alert saved.' : 'Alert turned off.');
         }
     };
 
     const handleSubmit = (event: FormEvent) => {
         event.preventDefault();
-        handleSave(Object.fromEntries(entered.map(([name, price]) => [name, Number(price)])));
+        if (draft && ready) {
+            handleSave({ on: draft.on, match: draft.simple ? 'any' : draft.match, rules: rules.map((rule) => toRule(rule, fields)) });
+        }
+    };
+
+    const handleSimple = (simple: boolean) => {
+        if (!draft) return;
+        // Carry the limits over, so switching isn't starting again
+        const carried = limitRules(draft.limits);
+        change(simple || draft.rules.length > 0 ? { simple } : { simple, rules: carried.length > 0 ? carried : [newRule(fields[0])] });
+    };
+
+    const renderEvent = (event: AlertEvent, label: string, help: string) => (
+        <FormControlLabel
+            sx={{ alignItems: 'flex-start', mb: 1 }}
+            control={
+                <Checkbox
+                    checked={wants(event)} sx={{ pt: 0 }}
+                    onChange={({ target }) => {
+                        const on = target.checked ? [...draft!.on, event] : draft!.on.filter((item) => item !== event);
+                        const startRules = event === 'match' && target.checked && !draft!.simple && draft!.rules.length === 0;
+                        change({ on, ...(startRules && { rules: [newRule(fields[0])] }) });
+                    }}
+                />
+            }
+            label={<>{label}<Typography variant="body2" color="text.secondary">{help}</Typography></>}
+        />
+    );
+
+    const renderForm = () => {
+        if (!available) return <Typography color="text.secondary">Alerts aren't available for this automation yet.</Typography>;
+        if (!draft) return !error && <Loading />;
+        return (
+            <>
+                <Typography sx={{ fontWeight: 600, mb: 1 }}>Message me when</Typography>
+                <FormGroup>
+                    {fields.length > 0 && renderEvent('match', 'It finds a match', 'Your conditions are met')}
+                    {wants('match') && (
+                        <Box sx={{ pl: { sm: 4 }, pt: 1, pb: 3 }}>
+                            {hasLimits && (
+                                <ToggleButtonGroup
+                                    exclusive size="small" color="primary" aria-label="Kind of conditions" sx={{ mb: 2 }}
+                                    value={draft.simple} onChange={(_, simple: boolean | null) => simple !== null && handleSimple(simple)}
+                                >
+                                    <ToggleButton value={true}>Price limits</ToggleButton>
+                                    <ToggleButton value={false}>Custom</ToggleButton>
+                                </ToggleButtonGroup>
+                            )}
+                            {draft.simple ? (
+                                <>
+                                    <Typography variant="body2" sx={{ mb: 2 }}>Enter the most you'd pay. A price at or below it is a match.</Typography>
+                                    <LimitFields fields={fields} limits={draft.limits} onChange={(limits) => change({ limits })} />
+                                </>
+                            ) : (
+                                <RuleFields fields={fields} rules={draft.rules} match={draft.match} onRules={(rules) => change({ rules })} onMatch={(match) => change({ match })} />
+                            )}
+                        </Box>
+                    )}
+                    {renderEvent('success', 'It finishes', 'Every time it runs without problems, whatever the result')}
+                    {renderEvent('failure', "It isn't working", job.time_unit === 'days' ? 'Once, when a run fails' : 'Once, after 3 failed runs in a row')}
+                </FormGroup>
+                {(wants('match') || wants('success')) && (
+                    <Typography variant="body2" color="text.secondary" sx={{ my: 2 }}>
+                        {job.continuous
+                            ? `Keeps running until ${formatDate(job.end_date)}.${wants('match') ? " You won't hear about the same match twice." : ''}`
+                            : `The schedule stops after ${!wants('success') ? 'the first match' : wants('match') ? 'the first match or finish' : 'it first finishes'}.`}
+                    </Typography>
+                )}
+                <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
+                    <Button type="submit" variant="contained" loading={saving} disabled={!ready}>Save alert</Button>
+                    {isOn && <Button color="error" disabled={saving} onClick={() => handleSave(NO_ALERT)}>Turn off</Button>}
+                </Stack>
+            </>
+        );
     };
 
     const details = Object.entries(parseJobArguments(job.arguments)).map(([key, value]) => `${formatLabel(key)}: ${formatValue(value)}`).join(' \u00b7 ');
@@ -53,7 +160,7 @@ export const AlertForm: React.FC<{ job: Job; options: string[] }> = ({ job, opti
             <CardContent component="form" noValidate onSubmit={handleSubmit}>
                 <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <Typography variant="h2" sx={{ overflowWrap: 'anywhere' }}>{job.name}</Typography>
-                    {criteria && options.length > 0 && (
+                    {alert && available && (
                         <Chip size="small" color={isOn && job.active ? 'success' : 'default'} label={!isOn ? 'No alert' : job.active ? 'Alert on' : 'Paused'} />
                     )}
                 </Stack>
@@ -64,50 +171,7 @@ export const AlertForm: React.FC<{ job: Job; options: string[] }> = ({ job, opti
                         <Link component={RouterLink} to="/manage" color="inherit">My schedules</Link>.
                     </Alert>
                 )}
-                {options.length === 0 ? (
-                    <Typography color="text.secondary">Alerts aren't available for this automation yet.</Typography>
-                ) : criteria ? (
-                    <>
-                        <Typography variant="body2" sx={{ mb: 2 }}>
-                            Enter the most you'd pay. You'll get a message when a price is at or below it.
-                        </Typography>
-                        <Grid container spacing={2}>
-                            {options.map((name) => {
-                                const bad = !!prices[name] && !isValid(prices[name]);
-                                return (
-                                    <Grid key={name} size={{ xs: 12, sm: 6 }}>
-                                        <TextField
-                                            size="small"
-                                            label={name}
-                                            placeholder="Not watched"
-                                            value={prices[name] ?? ''}
-                                            error={bad}
-                                            helperText={bad && 'Enter a whole number above 0.'}
-                                            onChange={(event) => {
-                                                setMessage('');
-                                                setPrices({ ...prices, [name]: event.target.value.trim() });
-                                            }}
-                                            slotProps={{
-                                                inputLabel: { shrink: true },
-                                                htmlInput: { inputMode: 'numeric' },
-                                                input: { startAdornment: <InputAdornment position="start">$</InputAdornment> },
-                                            }}
-                                        />
-                                    </Grid>
-                                );
-                            })}
-                        </Grid>
-                        <Typography variant="body2" color="text.secondary" sx={{ my: 2 }}>
-                            {job.continuous
-                                ? `Messages you each time a price newly qualifies or gets cheaper, until ${formatDate(job.end_date)}.`
-                                : 'Messages you once, then the schedule stops.'}
-                        </Typography>
-                        <Stack direction="row" spacing={1}>
-                            <Button type="submit" variant="contained" loading={saving} disabled={invalid || entered.length === 0}>Save alert</Button>
-                            {isOn && <Button color="error" disabled={saving} onClick={() => handleSave({})}>Turn off</Button>}
-                        </Stack>
-                    </>
-                ) : !error && <Loading />}
+                {renderForm()}
                 {message && <Alert severity="success" role="status" sx={{ mt: 2 }}>{message}</Alert>}
                 {error && <Alert severity="error" sx={{ mt: 2 }}>{error}</Alert>}
             </CardContent>

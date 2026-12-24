@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
-import { Job } from './types';
+import { AlertField, AlertRule, AlertSettings, Job } from './types';
 
 // Extend dayjs with customParseFormat for parsing specific date formats
 dayjs.extend(customParseFormat);
@@ -166,12 +166,27 @@ export const describeFrequency = ({ interval, time_unit, specific_time }: Job) =
 export const describeEnd = (job: Job) =>
     job.continuous ? `Runs until ${formatDate(job.end_date)}` : `Stops after the first alert, or on ${formatDate(job.end_date)}`;
 
-// The things an automation can send alerts about, e.g. hotel names. Empty if it doesn't support alerts
-export const parseAlertOptions = (criteria: string | null | undefined): string[] => {
+// What an automation reports. Null if it can't send alerts yet. limits is true when one box per field is enough
+export const parseAlertFields = (criteria: string | null | undefined): { fields: AlertField[]; limits: boolean } | null => {
     try {
-        return criteria ? JSON.parse(criteria).field?.options ?? [] : [];
+        const parsed = criteria ? JSON.parse(criteria) : null;
+        if (!parsed) return null;
+        if (parsed.fields) return { fields: parsed.fields, limits: parsed.form === 'limits' };
+        // How the API listed hotels before alerts became general
+        return { fields: parsed.field.options.map((name: string) => ({ name, type: 'number', unit: '$' })), limits: true };
     } catch (err) {
-        console.error("Failed to parse alert options:", err);
-        return [];
+        console.error("Failed to parse alert fields:", err);
+        return null;
     }
+};
+
+export const NO_ALERT: AlertSettings = { on: [], match: 'any', rules: [] };
+
+export const parseAlert = (criteria: string | null | undefined): AlertSettings => {
+    const parsed = criteria ? JSON.parse(criteria) : null;
+    if (!parsed) return NO_ALERT;
+    if (Array.isArray(parsed.on)) return parsed;
+    // Alerts used to be price limits, e.g. {"Hard Rock Hotel": 300}
+    const rules = Object.entries(parsed).map(([field, value]): AlertRule => ({ field, op: '<=', value: Number(value) }));
+    return { on: ['match'], match: 'any', rules };
 };

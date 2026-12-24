@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
-import { Job, Automation, AlertCriteria } from "../constants/types";
+import { Job, Automation, AlertSettings } from "../constants/types";
+import { parseAlert } from "../constants/utils";
 import axios from "axios";
 const baseUrl = import.meta.env.REACT_APP_API_BASE_URL;
 
@@ -148,9 +149,9 @@ export const useJobSubmission = () => {
     return { submitJob, loading, error };
 };
 
-// Hook to read and save a job's price alert
+// Hook to read and save a job's alert
 export const useAlert = (jobId: number) => {
-    const [criteria, setCriteria] = useState<AlertCriteria | null>(null); // null until loaded
+    const [alert, setAlert] = useState<AlertSettings | null>(null); // null until loaded
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
 
@@ -160,18 +161,18 @@ export const useAlert = (jobId: number) => {
     useEffect(() => {
         let current = true;
         axios.get(`${baseUrl}/criteria`, { params: { id: jobId } })
-            .then(({ data }) => current && setCriteria(data.data ? JSON.parse(data.data.criteria) : {}))
+            .then(({ data }) => current && setAlert(parseAlert(data.data?.criteria)))
             .catch((err) => current && setError(describe(err)));
         return () => { current = false; };
     }, [jobId]);
 
-    // Saving an empty alert turns it off
-    const save = async (next: AlertCriteria): Promise<boolean> => {
+    // Saving an alert with nothing in on turns it off
+    const save = async (next: AlertSettings): Promise<boolean> => {
         setSaving(true);
         setError("");
         try {
             await axios.put(`${baseUrl}/criteria`, { criteria: next }, { params: { id: jobId } });
-            setCriteria(next);
+            setAlert(next);
             return true;
         } catch (err) {
             setError(describe(err));
@@ -181,7 +182,7 @@ export const useAlert = (jobId: number) => {
         }
     };
 
-    return { criteria, saving, error, save };
+    return { alert, saving, error, save };
 };
 
 // Specific hooks for automation and job fetching
