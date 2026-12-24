@@ -9,6 +9,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { Page } from '../components/Page';
 import { DeviceSettings } from './DeviceSettings';
+import { NameSettings } from './NameSettings';
 
 export const Settings = () => {
     const user = useSelector((state: RootState) => state.user);
@@ -16,6 +17,7 @@ export const Settings = () => {
     return (
         <Page title="Settings" description={`Signed in as ${user.username} (${user.email})`}>
             <Stack spacing={2}>
+                <NameSettings />
                 <DeviceSettings />
                 {user.is_admin && (
                     <Card sx={{ display: { md: 'none' } }}> {/* Computers have it in the top bar */}
