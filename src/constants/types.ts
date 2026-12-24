@@ -41,8 +41,26 @@ export type Person = {
     schedules: number;
 };
 
-// Highest price to be alerted at, by hotel name
-export type AlertCriteria = Record<string, number>;
+// Something an automation reports, which alerts can check
+export type AlertField = {
+    name: string;
+    type: 'number' | 'text' | 'boolean';
+    unit?: string;
+};
+
+export type AlertRule = {
+    field: string;
+    op: '<=' | '>=' | '=' | '!=' | 'contains';
+    value: number | string | boolean;
+};
+
+export type AlertEvent = 'match' | 'success' | 'failure';
+
+export type AlertSettings = {
+    on: AlertEvent[]; // Empty when the alert is off
+    match: 'any' | 'all';
+    rules: AlertRule[];
+};
 
 type TimeUnit = {
     unit: string,

@@ -5,7 +5,7 @@ import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useFetchAutomations, useFetchJobs } from '../hooks/apiHooks';
-import { parseAlertOptions, sortJobs } from '../constants/utils';
+import { sortJobs } from '../constants/utils';
 import { Loading } from '../components/Loading';
 import { Page } from '../components/Page';
 import { AlertForm } from './AlertForm';
@@ -22,9 +22,6 @@ export const Alerts = () => {
         if (!loading && hash) document.getElementById(hash.slice(1))?.scrollIntoView();
     }, [loading, hash]);
 
-    const optionsFor = (automationId: number) =>
-        parseAlertOptions(automations.find((automation) => automation.id === automationId)?.criteria);
-
     return (
         <Page title="Alerts" description="Choose what each schedule should message you about.">
             {error ? (
@@ -37,7 +34,7 @@ export const Alerts = () => {
                 </Typography>
             ) : (
                 <Stack spacing={2}>
-                    {sortJobs(jobs).map((job) => <AlertForm key={job.id} job={job} options={optionsFor(job.automation_id)} />)}
+                    {sortJobs(jobs).map((job) => <AlertForm key={job.id} job={job} automation={automations.find(({ id }) => id === job.automation_id)} />)}
                 </Stack>
             )}
         </Page>
