@@ -7,6 +7,7 @@ import CardContent from '@mui/material/CardContent';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Add from '@mui/icons-material/Add';
+import { isViewing } from '../auth';
 import { Job } from '../constants/types';
 import { hasAlert, useDeleteJob, useFetchAutomations, useFetchJobs } from '../hooks/apiHooks';
 import { useScrollToLinked } from '../hooks/useLinked';
@@ -19,7 +20,7 @@ import { Page } from '../components/Page';
 import { EditDialog } from './EditDialog';
 import { ScheduleCard } from './ScheduleCard';
 
-const NewButton = () => <Button component={Link} to="/setup/schedule" variant="contained" startIcon={<Add />}>New</Button>;
+const NewButton = () => <Button component={Link} to="/setup/schedule" variant="contained" disabled={isViewing} startIcon={<Add />}>New</Button>;
 
 export const Manage = () => {
     const { data: jobs, loading: jobsLoading, error: jobsError, refetch } = useFetchJobs();
@@ -59,7 +60,7 @@ export const Manage = () => {
                     <CardContent sx={{ textAlign: 'center', py: 6 }}>
                         <Typography variant="h2" gutterBottom>No schedules yet</Typography>
                         <Typography color="text.secondary" sx={{ mb: 3 }}>Create one to start running an automation.</Typography>
-                        <Button component={Link} to="/setup/schedule" variant="contained">New schedule</Button>
+                        <Button component={Link} to="/setup/schedule" variant="contained" disabled={isViewing}>New schedule</Button>
                     </CardContent>
                 </Card>
             );
