@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import axios from 'axios';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
+import { isViewing, stopViewing } from '../auth';
 import { setUnread } from '../features/messages/unreadSlice';
 import { forgetOpenedLink, getOpenedLink } from '../openedLink';
 import { refreshDevice } from '../push';
@@ -26,7 +27,8 @@ export const useMessages = () => {
             axios.get(`${messagesUrl}/unread`).then(({ data }) => dispatch(setUnread(data.data.unread))).catch(() => { }); // Not worth an error
         };
         count();
-        refreshDevice().catch((err) => console.error('Could not check notifications:', err));
+        // While viewing as someone else, this device still belongs to the admin
+        if (!isViewing) refreshDevice().catch((err) => console.error('Could not check notifications:', err));
         document.addEventListener('visibilitychange', count);
         return () => document.removeEventListener('visibilitychange', count);
     }, [userId, dispatch]);
@@ -35,6 +37,10 @@ export const useMessages = () => {
     useEffect(() => {
         getOpenedLink().then((path) => {
             if (!path) return;
+            if (isViewing) {
+                stopViewing(path); // It's the admin's own notification. The reload opens it
+                return;
+            }
             navigate(path, { replace: true });
             return forgetOpenedLink(); // Not before, or reloading for a new version could lose it
         }).catch(() => { });
@@ -43,8 +49,9 @@ export const useMessages = () => {
     // Sent by public/sw.js
     useEffect(() => {
         const handleMessage = ({ data }: MessageEvent) => {
-            if (data?.type === 'unread') dispatch(setUnread(data.unread));
+            if (data?.type === 'unread' && !isViewing) dispatch(setUnread(data.unread));
             if (data?.type === 'open') {
+                if (isViewing) return stopViewing(data.path);
                 navigate(data.path);
                 forgetOpenedLink().catch(() => { });
             }
@@ -54,6 +61,7 @@ export const useMessages = () => {
     }, [dispatch, navigate]);
 
     useEffect(() => {
+        if (isViewing) return;
         (unread > 0 ? navigator.setAppBadge?.(unread) : navigator.clearAppBadge?.())?.catch(() => { });
     }, [unread]);
 };

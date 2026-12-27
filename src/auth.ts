@@ -11,8 +11,33 @@ sessionStorage.removeItem('auto-make-api-key'); // Left over from before Google 
 // A random token from our API that ends after 30 days, at logout, or when the person is removed
 export const getSession = () => localStorage.getItem(STORAGE_KEY);
 
+// The admin can see the site as someone else, without being able to change anything. The API enforces that, and this
+// only has to ask. It's kept for this tab alone, and starts and ends with a reload, so nothing from one person's pages
+// is left on the other's
+const VIEW_KEY = 'auto-make-view-as';
+if (!getSession()) sessionStorage.removeItem(VIEW_KEY); // Whoever signs in next starts as themself
+const viewedId = sessionStorage.getItem(VIEW_KEY);
+export const isViewing = viewedId !== null;
+
+// Going to a link on the page that's already open wouldn't reload it, so always ask for that
+const openPage = (path: string) => {
+    window.history.pushState(null, '', `${import.meta.env.BASE_URL}${path.replace(/^\//, '')}`);
+    window.location.reload();
+};
+
+export const startViewing = (id: number) => {
+    sessionStorage.setItem(VIEW_KEY, String(id));
+    openPage('/manage');
+};
+
+export const stopViewing = (path = '/users') => {
+    sessionStorage.removeItem(VIEW_KEY);
+    openPage(path);
+};
+
 const forgetSession = () => {
     localStorage.removeItem(STORAGE_KEY);
+    if (isViewing) return stopViewing('/home');
     window.dispatchEvent(new Event(LOGOUT_EVENT));
 };
 
@@ -40,7 +65,12 @@ export const login = async (credential: string): Promise<User> => {
     return data.data.user;
 };
 
-export const fetchMe = async (): Promise<User> => (await axios.get(`${baseUrl}/me`)).data.data;
+export const fetchMe = async (): Promise<User> => {
+    const user: User = (await axios.get(`${baseUrl}/me`)).data.data;
+    // An API without this feature would answer as the admin, who could then change things by mistake
+    if (isViewing && String(user.id) !== viewedId) throw new Error('The API did not switch to the other person');
+    return user;
+};
 
 export const changeName = async (username: string): Promise<User> => (await axios.put(`${baseUrl}/me`, { username })).data.data;
 
@@ -84,6 +114,7 @@ axios.interceptors.request.use((config) => {
     // Only ever send the token to our own API
     if (token && config.url?.startsWith(`${baseUrl}/`) && !config.headers.has('Authorization')) {
         config.headers.set('Authorization', `Bearer ${token}`);
+        if (isViewing) config.headers.set('X-View-As', viewedId);
     }
     return config;
 });

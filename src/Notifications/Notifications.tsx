@@ -10,7 +10,7 @@ import Divider from '@mui/material/Divider';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { describeError } from '../auth';
+import { describeError, isViewing } from '../auth';
 import { groupByDay } from '../constants/utils';
 import { Message } from '../constants/types';
 import { setUnread } from '../features/messages/unreadSlice';
@@ -65,9 +65,9 @@ export const Notifications = () => {
         setList((shown) => (shown && shown.messages[0]?.id === newest[0]?.id ? shown : { messages: newest, more: data.data.more }));
 
         // Once they've been seen here, mark them as read and take them off this device's list.
-        // If nobody is looking, leave them alone. This runs again when someone comes back
+        // If nobody is looking, or only the admin is, leave them alone. This runs again when someone comes back
         let left: number = data.data.unread;
-        if (isInFront()) {
+        if (isInFront() && !isViewing) {
             if (left > 0) {
                 const read = await axios.post(`${messagesUrl}/read`, { up_to: newest[0].id });
                 left = read.data.data.unread;
@@ -114,10 +114,10 @@ export const Notifications = () => {
         <Page
             title="Notifications"
             description="Everything your schedules have told you. The newest 200 are kept."
-            action={!!messages?.length && <Button color="error" disabled={busy} onClick={() => setConfirming(true)}>Clear</Button>}
+            action={!!messages?.length && <Button color="error" disabled={busy || isViewing} onClick={() => setConfirming(true)}>Clear</Button>}
         >
             <Stack spacing={3}>
-                {getPushStatus() !== 'on' && (
+                {!isViewing && getPushStatus() !== 'on' && (
                     <Alert severity="info" action={<Button component={RouterLink} to="/settings" color="inherit" size="small">Settings</Button>}>
                         Notifications are off on this device.
                     </Alert>

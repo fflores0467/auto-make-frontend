@@ -19,12 +19,13 @@ type SetupLayoutProps = {
     back?: string;
     nextLabel?: string;
     busy?: boolean;
+    disabled?: boolean;
     onNext?: () => void;
     children: React.ReactNode;
 };
 
 // The steps and buttons around each part of creating a schedule
-export const SetupLayout: React.FC<SetupLayoutProps> = ({ step, back, nextLabel = 'Continue', busy, onNext, children }) => {
+export const SetupLayout: React.FC<SetupLayoutProps> = ({ step, back, nextLabel = 'Continue', busy, disabled, onNext, children }) => {
     const started = useSelector((state: RootState) => state.job !== emptyJob);
 
     return (
@@ -41,7 +42,7 @@ export const SetupLayout: React.FC<SetupLayoutProps> = ({ step, back, nextLabel 
                     {onNext && (
                         <Stack direction="row" spacing={1.5} sx={{ justifyContent: 'flex-end', mt: 3 }}>
                             {back && <Button component={Link} to={back} disabled={busy}>Back</Button>}
-                            <Button type="submit" variant="contained" loading={busy}>{nextLabel}</Button>
+                            <Button type="submit" variant="contained" loading={busy} disabled={disabled}>{nextLabel}</Button>
                         </Stack>
                     )}
                 </CardContent>

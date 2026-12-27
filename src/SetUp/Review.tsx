@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import Alert from '@mui/material/Alert';
 import Divider from '@mui/material/Divider';
 import Typography from '@mui/material/Typography';
+import { isViewing } from '../auth';
 import type { RootState } from '../store';
 import { describeArguments, describeEnd, describeFrequency, formatDate, hasErrors } from '../constants/utils';
 import { useJobSubmission } from '../hooks/apiHooks';
@@ -25,7 +26,7 @@ export const Review = () => {
     };
 
     return (
-        <SetupLayout step={2} back="/setup/automation" nextLabel="Create schedule" busy={loading} onNext={handleCreate}>
+        <SetupLayout step={2} back="/setup/automation" nextLabel="Create schedule" busy={loading} disabled={isViewing} onNext={handleCreate}>
             <Typography variant="h2">{job.name}</Typography>
             <Typography color="text.secondary" sx={{ mb: 2.5 }}>{automation.name}</Typography>
             <Details items={[['Checks', describeFrequency(job)], ['Starts', formatDate(job.start_date)], ['Ends', describeEnd(job)]]} />

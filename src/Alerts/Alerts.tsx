@@ -5,6 +5,7 @@ import Button from '@mui/material/Button';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { isViewing } from '../auth';
 import { useFetchAutomations, useFetchJobs } from '../hooks/apiHooks';
 import { useScrollToLinked } from '../hooks/useLinked';
 import { useTurnOnPrompt } from '../hooks/useTurnOnPrompt';
@@ -38,7 +39,7 @@ export const Alerts = () => {
                 </Typography>
             ) : (
                 <Stack spacing={2}>
-                    {getPushStatus() !== 'on' && (
+                    {!isViewing && getPushStatus() !== 'on' && (
                         <Alert severity="info" action={<Button component={RouterLink} to="/settings" color="inherit" size="small">Settings</Button>}>
                             To get these on this device, turn on notifications.
                         </Alert>
