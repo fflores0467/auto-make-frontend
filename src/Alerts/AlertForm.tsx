@@ -101,6 +101,7 @@ export const AlertForm: React.FC<{ job: Job; automation?: Automation; onSaved: (
             sx={{ alignItems: 'flex-start', mb: 1 }}
             control={
                 <Checkbox
+                    disabled={isViewing}
                     checked={wants(event)} sx={{ pt: 0 }}
                     onChange={({ target }) => {
                         const on = target.checked ? [...draft!.on, event] : draft!.on.filter((item) => item !== event);
@@ -125,7 +126,7 @@ export const AlertForm: React.FC<{ job: Job; automation?: Automation; onSaved: (
                         <Box sx={{ pl: { sm: 4 }, pt: 1, pb: 3 }}>
                             {hasLimits && (
                                 <ToggleButtonGroup
-                                    exclusive size="small" color="primary" aria-label="Kind of conditions" sx={{ mb: 2 }}
+                                    exclusive disabled={isViewing} size="small" color="primary" aria-label="Kind of conditions" sx={{ mb: 2 }}
                                     value={draft.simple} onChange={(_, simple: boolean | null) => simple !== null && handleSimple(simple)}
                                 >
                                     <ToggleButton value={true}>Price limits</ToggleButton>
