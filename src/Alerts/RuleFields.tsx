@@ -8,6 +8,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Add from '@mui/icons-material/Add';
 import Close from '@mui/icons-material/Close';
+import { isViewing } from '../auth';
 import { AlertField, AlertRule } from '../constants/types';
 
 // A condition while it's being typed
@@ -56,7 +57,7 @@ export const LimitFields: React.FC<LimitFieldsProps> = ({ fields, limits, onChan
             return (
                 <Grid key={name} size={{ xs: 12, sm: 6 }}>
                     <TextField
-                        size="small" label={name} placeholder="Not watched" value={value}
+                        size="small" disabled={isViewing} label={name} placeholder="Not watched" value={value}
                         error={bad} helperText={bad && 'Enter a number.'}
                         onChange={(event) => onChange({ ...limits, [name]: event.target.value.trim() })}
                         slotProps={{ inputLabel: { shrink: true }, htmlInput: { inputMode: 'decimal' }, input: unitProps(unit) }}
@@ -82,7 +83,7 @@ export const RuleFields: React.FC<RuleFieldsProps> = ({ fields, rules, match, on
     return (
         <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
             {rules.length > 1 && (
-                <TextField select size="small" label="Message me if" value={match} onChange={(event) => onMatch(event.target.value as 'any' | 'all')} sx={{ maxWidth: 260 }}>
+                <TextField select size="small" disabled={isViewing} label="Message me if" value={match} onChange={(event) => onMatch(event.target.value as 'any' | 'all')} sx={{ maxWidth: 260 }}>
                     <MenuItem value="any">any of these is true</MenuItem>
                     <MenuItem value="all">all of these are true</MenuItem>
                 </TextField>
@@ -96,7 +97,7 @@ export const RuleFields: React.FC<RuleFieldsProps> = ({ fields, rules, match, on
                         <Grid container spacing={1} sx={{ flexGrow: 1 }}>
                             <Grid size={{ xs: 12, sm: 5 }}>
                                 <TextField
-                                    select size="small" label="Value" value={field ? rule.field : ''} error={!field} helperText={!field && 'No longer available.'}
+                                    select size="small" disabled={isViewing} label="Value" value={field ? rule.field : ''} error={!field} helperText={!field && 'No longer available.'}
                                     onChange={(event) => {
                                         const next = fields.find(({ name }) => name === event.target.value)!;
                                         // Keep what was typed when it still makes sense
@@ -107,19 +108,19 @@ export const RuleFields: React.FC<RuleFieldsProps> = ({ fields, rules, match, on
                                 </TextField>
                             </Grid>
                             <Grid size={{ xs: 6, sm: 3 }}>
-                                <TextField select size="small" label="Compare" value={rule.op} onChange={(event) => change(index, { op: event.target.value as DraftRule['op'] })}>
+                                <TextField select size="small" disabled={isViewing} label="Compare" value={rule.op} onChange={(event) => change(index, { op: event.target.value as DraftRule['op'] })}>
                                     {OPS[type].map(([op, label]) => <MenuItem key={op} value={op}>{label}</MenuItem>)}
                                 </TextField>
                             </Grid>
                             <Grid size={{ xs: 6, sm: 4 }}>
                                 {type === 'boolean' ? (
-                                    <TextField select size="small" label="Answer" value={rule.value} onChange={(event) => change(index, { value: event.target.value })}>
+                                    <TextField select size="small" disabled={isViewing} label="Answer" value={rule.value} onChange={(event) => change(index, { value: event.target.value })}>
                                         <MenuItem value="yes">Yes</MenuItem>
                                         <MenuItem value="no">No</MenuItem>
                                     </TextField>
                                 ) : (
                                     <TextField
-                                        size="small" label={type === 'number' ? 'Number' : 'Text'} value={rule.value}
+                                        size="small" disabled={isViewing} label={type === 'number' ? 'Number' : 'Text'} value={rule.value}
                                         error={bad} helperText={bad && 'Enter a number.'}
                                         onChange={(event) => change(index, { value: event.target.value })}
                                         slotProps={{ htmlInput: { inputMode: type === 'number' ? 'decimal' : 'text', maxLength: 200 }, input: unitProps(field?.unit) }}
@@ -127,11 +128,11 @@ export const RuleFields: React.FC<RuleFieldsProps> = ({ fields, rules, match, on
                                 )}
                             </Grid>
                         </Grid>
-                        <IconButton aria-label={`Remove condition ${index + 1}`} onClick={() => onRules(rules.filter((_, i) => i !== index))}><Close /></IconButton>
+                        <IconButton disabled={isViewing} aria-label={`Remove condition ${index + 1}`} onClick={() => onRules(rules.filter((_, i) => i !== index))}><Close /></IconButton>
                     </Stack>
                 );
             })}
-            <Button startIcon={<Add />} disabled={rules.length >= 50} onClick={() => onRules([...rules, newRule(fields[0])])}>Add a condition</Button>
+            <Button startIcon={<Add />} disabled={isViewing || rules.length >= 50} onClick={() => onRules([...rules, newRule(fields[0])])}>Add a condition</Button>
         </Stack>
     );
 };
