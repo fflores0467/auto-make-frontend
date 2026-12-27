@@ -1,6 +1,7 @@
 import React, { FormEvent, useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { AlertEvent, AlertSettings, Automation, Job } from '../constants/types';
+import { isViewing } from '../auth';
 import { useAlert } from '../hooks/apiHooks';
 import { formatDate, formatLabel, formatValue, NO_ALERT, parseAlertFields, parseJobArguments } from '../constants/utils';
 import Alert from '@mui/material/Alert';
@@ -152,8 +153,8 @@ export const AlertForm: React.FC<{ job: Job; automation?: Automation; onSaved: (
                     </Typography>
                 )}
                 <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
-                    <Button type="submit" variant="contained" loading={saving} disabled={!ready}>Save alert</Button>
-                    {isOn && <Button color="error" disabled={saving} onClick={() => handleSave(NO_ALERT)}>Turn off</Button>}
+                    <Button type="submit" variant="contained" loading={saving} disabled={!ready || isViewing}>Save alert</Button>
+                    {isOn && <Button color="error" disabled={saving || isViewing} onClick={() => handleSave(NO_ALERT)}>Turn off</Button>}
                 </Stack>
             </>
         );

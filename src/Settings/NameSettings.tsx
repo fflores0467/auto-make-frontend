@@ -1,6 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { changeName, describeError } from '../auth';
+import { changeName, describeError, isViewing } from '../auth';
 import { setUserState } from '../features/login/userSlice';
 import type { AppDispatch, RootState } from '../store';
 
@@ -49,7 +49,7 @@ export const NameSettings = () => {
                 <Stack spacing={2}>
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                         <TextField
-                            label="Name" size="small" required autoComplete="nickname" value={name} disabled={busy}
+                            label="Name" size="small" required autoComplete="nickname" value={name} disabled={busy || isViewing}
                             onChange={(event) => { setName(event.target.value); setSaved(false); setError(''); }}
                             slotProps={{ htmlInput: { maxLength: 50 } }}
                         />

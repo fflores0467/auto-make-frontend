@@ -1,7 +1,8 @@
 import { useSelector } from 'react-redux';
 import { Link, useLocation } from 'react-router-dom';
 import type { RootState } from '../store';
-import { logout } from '../auth';
+import { isViewing, logout } from '../auth';
+import { ViewingBar } from './ViewingBar';
 
 import AppBar from '@mui/material/AppBar';
 import Badge from '@mui/material/Badge';
@@ -42,6 +43,7 @@ export const Header = () => {
   return (
     <>
       <AppBar position="sticky" color="inherit" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
+        {isViewing && <ViewingBar />}
         <Toolbar sx={{ gap: 1 }}>
           <Typography component={Link} to="/home" sx={{ fontWeight: 700, fontSize: '1.15rem', color: 'primary.main', textDecoration: 'none', mr: 2 }}>
             AutoMake
@@ -61,7 +63,7 @@ export const Header = () => {
           {loggedIn ? (
             <>
               <Typography variant="body2" color="text.secondary" noWrap>{user.username}</Typography>
-              <Button color="inherit" onClick={logout}>Log out</Button>
+              {!isViewing && <Button color="inherit" onClick={logout}>Log out</Button>}
             </>
           ) : (
             <Button component={Link} to="/manage" variant="outlined">Log in</Button>

@@ -1,7 +1,7 @@
 import React, { FormEvent, useState } from 'react';
 import axios from 'axios';
 import { useSelector } from 'react-redux';
-import { describeError } from '../auth';
+import { describeError, startViewing } from '../auth';
 import { Person } from '../constants/types';
 import { useFetchData } from '../hooks/apiHooks';
 import type { RootState } from '../store';
@@ -85,7 +85,7 @@ const UserList = () => {
     const dialogOpen = !!changing || !!removing;
 
     return (
-        <Page title="Users" back={BACK} description="Only these people can sign in. Everyone sees only their own schedules.">
+        <Page title="Users" back={BACK} description="Only these people can sign in. They see only their own schedules. You can view the site as they do, but not change anything there.">
             {(loadError || (error && !dialogOpen)) && <Alert severity="error" sx={{ mb: 2 }}>{error || loadError}</Alert>}
             {loading && people.length === 0 ? <Loading /> : (
                 <Card sx={{ mb: 3 }}>
@@ -106,6 +106,7 @@ const UserList = () => {
                                 </Box>
                                 {!person.is_admin && (
                                     <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
+                                        <Button size="small" disabled={busy} aria-label={`View as ${person.username}`} onClick={() => startViewing(person.id)}>View as</Button>
                                         <Button size="small" disabled={busy} onClick={() => setChanging(person)}>{person.email ? 'Change email' : 'Add email'}</Button>
                                         <Button size="small" color="error" disabled={busy} onClick={() => setRemoving(person)}>Remove</Button>
                                     </Stack>

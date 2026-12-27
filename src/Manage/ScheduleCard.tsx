@@ -9,6 +9,7 @@ import Typography from '@mui/material/Typography';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import Tune from '@mui/icons-material/Tune';
+import { isViewing } from '../auth';
 import { Job } from '../constants/types';
 import { describeArguments, describeEnd, describeFrequency, formatDate, getLocalTodayDate, parseJobArguments } from '../constants/utils';
 import { Details } from '../components/Details';
@@ -37,9 +38,9 @@ export const ScheduleCard: React.FC<ScheduleCardProps> = ({ job, automationName,
                 <Details items={describeArguments(parseJobArguments(job.arguments))} />
             </CardContent>
             <CardActions sx={{ px: 1.5, pb: 1.5 }}>
-                <Button size="small" startIcon={<EditOutlined />} onClick={onEdit}>Edit</Button>
+                <Button size="small" startIcon={<EditOutlined />} disabled={isViewing} onClick={onEdit}>Edit</Button>
                 <Button size="small" startIcon={<Tune />} component={Link} to={`/alerts#${scheduleAnchor(job.id)}`}>Alert</Button>
-                <Button size="small" color="error" startIcon={<DeleteOutline />} onClick={onDelete} sx={{ ml: 'auto !important' }}>Delete</Button>
+                <Button size="small" color="error" startIcon={<DeleteOutline />} disabled={isViewing} onClick={onDelete} sx={{ ml: 'auto !important' }}>Delete</Button>
             </CardActions>
         </ScheduleBox>
     );

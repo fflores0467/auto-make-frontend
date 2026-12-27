@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { describeError } from '../auth';
+import { describeError, isViewing } from '../auth';
 import { useInstall } from '../install';
 import { Device, fetchDevices, getDeviceId, getPushStatus, refreshDevice, removeDevice, sendTest, turnOff, turnOn } from '../push';
 
@@ -73,7 +73,8 @@ export const DeviceSettings = () => {
                     Turn them on for each phone and computer that should get your alerts. They arrive even when AutoMake is closed.
                 </Typography>
                 <Stack spacing={2}>
-                    <PushHelp status={status} />
+                    {!isViewing && <PushHelp status={status} />} {/* About the browser in use, which isn't theirs */}
+                    {isViewing && devices?.length === 0 && <Typography>They have no devices with notifications on.</Typography>}
                     {!!devices?.length && (
                         <Stack component="ul" divider={<Divider component="li" aria-hidden />} sx={{ listStyle: 'none', p: 0, m: 0 }}>
                             {devices.map(({ id, name, created_at }) => {
@@ -86,7 +87,7 @@ export const DeviceSettings = () => {
                                                 {here ? 'This device' : `Added ${new Date(created_at).toLocaleDateString()}`}
                                             </Typography>
                                         </Box>
-                                        <Button size="small" color="error" disabled={busy} aria-label={here ? undefined : `Remove ${name}`} onClick={() => handleRemove(id)}>
+                                        <Button size="small" color="error" disabled={busy || isViewing} aria-label={here ? undefined : `Remove ${name}`} onClick={() => handleRemove(id)}>
                                             {here ? 'Turn off' : 'Remove'}
                                         </Button>
                                     </Stack>
@@ -95,9 +96,9 @@ export const DeviceSettings = () => {
                         </Stack>
                     )}
                     <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-                        {status === 'off' && <Button variant="contained" disabled={busy} onClick={handleOn}>Turn on notifications</Button>}
-                        {!!devices?.length && <Button variant="outlined" disabled={busy} onClick={handleTest}>Send a test</Button>}
-                        {install && <Button disabled={busy} onClick={install}>Install the app</Button>}
+                        {!isViewing && status === 'off' && <Button variant="contained" disabled={busy} onClick={handleOn}>Turn on notifications</Button>}
+                        {!!devices?.length && <Button variant="outlined" disabled={busy || isViewing} onClick={handleTest}>Send a test</Button>}
+                        {!isViewing && install && <Button disabled={busy} onClick={install}>Install the app</Button>}
                     </Stack>
                     {message && <Alert severity="success" role="status">{message}</Alert>}
                     {error && <Alert severity="error">{error}</Alert>}
