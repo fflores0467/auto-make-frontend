@@ -35,7 +35,7 @@ export const Alerts = () => {
                 <Loading />
             ) : jobs.length === 0 ? (
                 <Typography color="text.secondary">
-                    You have no schedules yet. <Link component={RouterLink} to="/setup/schedule">Create one</Link> to set an alert.
+                    You have no schedules yet.{!isViewing && <> <Link component={RouterLink} to="/setup/schedule">Create one</Link> to set an alert.</>}
                 </Typography>
             ) : (
                 <Stack spacing={2}>

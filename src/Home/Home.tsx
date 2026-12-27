@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { isViewing } from '../auth';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
@@ -24,7 +25,7 @@ export const Home = () => (
                 AutoMake runs your automations on a schedule and messages your phone when something matters.
             </Typography>
             <Stack direction="row" spacing={1.5} sx={{ pt: 1 }}>
-                <Button component={Link} to="/setup/schedule" variant="contained" size="large">New schedule</Button>
+                <Button component={Link} to="/setup/schedule" variant="contained" size="large" disabled={isViewing}>New schedule</Button>
                 <Button component={Link} to="/manage" variant="outlined" size="large">My schedules</Button>
             </Stack>
         </Stack>

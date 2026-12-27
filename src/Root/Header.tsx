@@ -27,6 +27,7 @@ const PAGES = [
   { path: '/notifications', label: 'Notifications', icon: <NotificationsNone /> },
   { path: '/settings', label: 'Settings', icon: <SettingsOutlined /> },
 ];
+const isOff = (path: string) => isViewing && path === '/setup'; // Creating a schedule is a change
 const USERS_PAGE = { path: '/users', label: 'Users', icon: <GroupOutlined /> };
 
 // A top bar, with the pages in it on computers and in a bottom menu on phones
@@ -51,7 +52,7 @@ export const Header = () => {
           <Box component="nav" aria-label="Pages" sx={{ display: { xs: 'none', md: 'flex' }, gap: 0.5 }}>
             {pages.map(({ path, label, icon }) => (
               <Button
-                key={path} component={Link} to={path} startIcon={withCount(path, icon)}
+                key={path} component={Link} to={path} disabled={isOff(path)} startIcon={withCount(path, icon)}
                 color={current === path ? 'primary' : 'inherit'}
                 aria-current={current === path ? 'page' : undefined}
               >
@@ -78,7 +79,10 @@ export const Header = () => {
           {/* Six don't fit, so Settings has a link to Users */}
           <BottomNavigation showLabels value={current === USERS_PAGE.path ? '/settings' : current}>
             {PAGES.map(({ path, label, icon }) => (
-              <BottomNavigationAction key={path} component={Link} to={path} value={path} label={label} icon={withCount(path, icon)} sx={{ minWidth: 0, px: 0.5 }} />
+              <BottomNavigationAction
+                key={path} component={Link} to={path} value={path} label={label} icon={withCount(path, icon)}
+                disabled={isOff(path)} sx={{ minWidth: 0, px: 0.5, '&.Mui-disabled': { color: 'action.disabled' } }}
+              />
             ))}
           </BottomNavigation>
         </Paper>
